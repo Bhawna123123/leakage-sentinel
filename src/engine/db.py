@@ -322,3 +322,13 @@ def set_setting(key: str, value: str):
     )
     conn.commit()
     conn.close()
+
+def reset_audit_database():
+    """Clears all audit runs and governance decisions while preserving seeded users and system settings."""
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("DELETE FROM audit_runs")
+    conn.execute("DELETE FROM exception_decisions")
+    conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('audit_runs', 'exception_decisions')")
+    conn.commit()
+    conn.close()

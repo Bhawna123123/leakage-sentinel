@@ -1,6 +1,8 @@
 import os
+import sqlite3
+import pandas as pd
 import streamlit as st
-from src.engine.db import get_setting, set_setting
+from src.engine.db import DB_PATH, get_setting, set_setting, reset_audit_database
 
 def render_settings_page(user_perms: dict):
     st.markdown("##### System & AI Engine Configuration")
@@ -44,4 +46,29 @@ def render_settings_page(user_perms: dict):
             set_setting("it_helpdesk_email", it_email_input.strip())
             st.session_state["selected_provider"] = provider_choice
             st.success(f"Saved! Global AI Engine: **{provider_choice}** | IT Ticketing Email: **{it_email_input.strip()}**")
+            st.rerun()
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown("###### 🗄️ SQLite Database Inspector & Demo Reset")
+        st.caption("Inspect live database tables or clear test audit runs before a live presentation.")
+
+        table_choice = st.selectbox(
+            "Inspect Table",
+            options=["audit_runs", "exception_decisions", "users", "system_settings"]
+        )
+        conn = sqlite3.connect(DB_PATH)
+        df_table = pd.read_sql_query(f"SELECT * FROM {table_choice}", conn)
+        conn.close()
+        st.dataframe(df_table, use_container_width=True, hide_index=True)
+
+        st.markdown("---")
+        c_warn, c_rst = st.columns([3, 1.2])
+        c_warn.caption("⚠️ **Demo Reset:** Deletes all audit runs and governance logs while keeping authorized users & settings.")
+        if c_rst.button("🗑️ Clear Audit History", type="secondary", use_container_width=True):
+            reset_audit_database()
+            st.session_state["audit_results"] = None
+            st.session_state["extracted_rules"] = None
+            st.session_state["exception_states"] = {}
+            st.success("Audit history & governance trail cleared!")
             st.rerun()
