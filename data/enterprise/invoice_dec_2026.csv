@@ -1,0 +1,51 @@
+Employee_ID,Name,Role,Hours_Billed,Billed_Hourly_Rate,Total_Charged
+E001,Aarav Sharma,Principal Architect,160.0,175.0,28000.0
+E002,Sophia Chen,Solutions Architect,160.0,180.0,28800.0
+E003,Liam Patel,Tech Lead,160.0,140.0,22400.0
+E005,Noah Mehta,Senior Developer,160.0,105.0,16800.0
+E006,Ananya Rodriguez,Data Engineer,160.0,100.0,16000.0
+E007,Ethan Nair,QA Automation Engineer,160.0,85.0,13600.0
+E009,Lucas Verma,Principal Architect,160.0,175.0,28000.0
+E010,Diya Johnson,Solutions Architect,160.0,155.0,24800.0
+E011,Mason Iyer,Tech Lead,160.0,140.0,22400.0
+E012,Neha Davis,Senior DevOps Engineer,160.0,130.0,20800.0
+E013,Logan Gupta,Senior Developer,160.0,105.0,16800.0
+E015,Olivia Reddy,QA Automation Engineer,160.0,85.0,13600.0
+E016,Ishaan Hernandez,Junior Developer,160.0,75.0,12000.0
+E017,Emma Joshi,Principal Architect,160.0,175.0,28000.0
+E018,Kabir Lopez,Solutions Architect,160.0,155.0,24800.0
+E020,Arjun Gonzalez,Senior DevOps Engineer,160.0,130.0,20800.0
+E021,Isabella Kapoor,Senior Developer,160.0,105.0,16800.0
+E022,Vikram Wilson,Data Engineer,160.0,100.0,16000.0
+E023,Mia Menon,QA Automation Engineer,160.0,85.0,13600.0
+E024,Aditya Anderson,Junior Developer,160.0,75.0,12000.0
+E025,Charlotte Bose,Principal Architect,160.0,175.0,28000.0
+E026,Siddharth Thomas,Solutions Architect,160.0,155.0,24800.0
+E028,Karan Taylor,Senior DevOps Engineer,160.0,130.0,20800.0
+E029,Harper Rao,Senior Developer,160.0,105.0,16800.0
+E030,Dev Moore,Data Engineer,160.0,100.0,16000.0
+E031,Evelyn Desai,QA Automation Engineer,160.0,85.0,13600.0
+E032,Nikhil Jackson,Junior Developer,160.0,75.0,12000.0
+E033,Abigail Pillai,Principal Architect,160.0,175.0,28000.0
+E035,Emily Sinha,Tech Lead,160.0,140.0,22400.0
+E036,Rahul Lee,Senior DevOps Engineer,160.0,130.0,20800.0
+E037,Elizabeth Chatterjee,Senior Developer,160.0,105.0,16800.0
+E038,Sanjay Perez,Data Engineer,160.0,100.0,16000.0
+E039,Sofia Bhat,QA Automation Engineer,160.0,85.0,13600.0
+E040,Manish Thompson,Junior Developer,160.0,75.0,12000.0
+E041,Avery Shetty,Principal Architect,160.0,195.0,31200.0
+E042,Deepak White,Solutions Architect,160.0,155.0,24800.0
+E043,Ella Banerjee,Tech Lead,160.0,140.0,22400.0
+E044,Suresh Harris,Senior DevOps Engineer,160.0,130.0,20800.0
+E045,Scarlett Mishra,Senior Developer,160.0,105.0,16800.0
+E046,Pranav Sanchez,Data Engineer,160.0,100.0,16000.0
+E047,Grace Das,QA Automation Engineer,160.0,85.0,13600.0
+E048,Tarun Clark,Junior Developer,160.0,75.0,12000.0
+E049,Chloe Saxena,Principal Architect,160.0,175.0,28000.0
+E050,Amit Ramirez,Solutions Architect,160.0,155.0,24800.0
+E051,Victoria Tiwari,Tech Lead,160.0,140.0,22400.0
+E052,Rajesh Lewis,Senior DevOps Engineer,160.0,130.0,20800.0
+E053,Riley Jain,Senior Developer,160.0,105.0,16800.0
+E054,Gaurav Robinson,Data Engineer,160.0,100.0,16000.0
+E055,Aria Agarwal,QA Automation Engineer,160.0,85.0,13600.0
+E092,Derek Sterling,QA Automation Engineer,80.0,85.0,6800.0

@@ -1,0 +1,17 @@
+AMENDMENT NO. 1 & SPECIALIZED AI/SECURITY ADDENDUM (SOW-2026-09-A1)
+Client: GlobalFinTech Solutions Corp.
+Project: Project Titan-II (Core Cloud Banking Migration)
+Effective Date: November 1, 2026
+
+1. PURPOSE OF ADDENDUM
+This Amendment No. 1 supplements the Master Services Agreement & Statement of Work (SOW-2026-09) dated October 1, 2026 between GlobalFinTech Solutions Corp. ("Client") and Provider for Project Titan-II.
+
+2. SUPPLEMENTAL SPECIALIZED ROLE RATE CARD
+To support specialized cloud security hardening and AI model governance under Phase 2, the following additional roles and maximum hourly billing caps (in USD) are added to the approved Rate Card Schedule:
+- Cloud Security Architect: $165.00 USD per hour
+- AI Governance Specialist: $150.00 USD per hour
+- Site Reliability Engineer (SRE): $135.00 USD per hour
+
+3. PRECEDENCE & STRICT ENFORCEMENT
+3.1 All other role caps defined in Section 2 of the primary SOW-2026-09 ($175.00/hr Principal Architect, $155.00/hr Solutions Architect, $140.00/hr Tech Lead, $130.00/hr Senior DevOps Engineer, $105.00/hr Senior Developer, $100.00/hr Data Engineer, $85.00/hr QA Automation Engineer, and $75.00/hr Junior Developer) remain strictly binding without upward adjustment.
+3.2 The 24-hour offboarding system access revocation SLA and $1,000.00 USD per day liquidated damages penalty defined in Section 4 of SOW-2026-09 apply in full to all personnel billed under this Addendum.

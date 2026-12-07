@@ -1,0 +1,5 @@
+Invoice_ID,Employee_ID,Name,Hours_Billed,Billed_Hourly_Rate,Total_Charged
+INV-9901,E001,John Doe,160,140.00,22400.00
+INV-9901,E002,Sarah Jenkins,80,100.00,8000.00
+INV-9901,E003,David Kim,160,95.00,15200.00
+INV-9901,E004,Michael Vance,40,100.00,4000.00

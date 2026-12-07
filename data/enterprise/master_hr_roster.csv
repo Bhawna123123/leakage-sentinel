@@ -1,0 +1,56 @@
+Employee_ID,Name,Role,Offboard_Date,Access_Deactivation_Date
+E001,Aarav Sharma,Principal Architect,Active,Active
+E002,Sophia Chen,Solutions Architect,Active,Active
+E003,Liam Patel,Tech Lead,Active,Active
+E004,Priya Williams,Senior DevOps Engineer,2026-11-10,2026-11-11
+E005,Noah Mehta,Senior Developer,Active,Active
+E006,Ananya Rodriguez,Data Engineer,Active,Active
+E007,Ethan Nair,QA Automation Engineer,Active,Active
+E008,Maya Kim,Junior Developer,2026-11-05,2026-11-10
+E009,Lucas Verma,Principal Architect,Active,Active
+E010,Diya Johnson,Solutions Architect,Active,Active
+E011,Mason Iyer,Tech Lead,Active,Active
+E012,Neha Davis,Senior DevOps Engineer,Active,Active
+E013,Logan Gupta,Senior Developer,Active,Active
+E014,Rohan Martinez,Data Engineer,2026-11-10,2026-11-11
+E015,Olivia Reddy,QA Automation Engineer,Active,Active
+E016,Ishaan Hernandez,Junior Developer,Active,Active
+E017,Emma Joshi,Principal Architect,Active,Active
+E018,Kabir Lopez,Solutions Architect,Active,Active
+E019,Ava Malhotra,Tech Lead,2026-11-12,2026-11-19
+E020,Arjun Gonzalez,Senior DevOps Engineer,Active,Active
+E021,Isabella Kapoor,Senior Developer,Active,Active
+E022,Vikram Wilson,Data Engineer,Active,Active
+E023,Mia Menon,QA Automation Engineer,Active,Active
+E024,Aditya Anderson,Junior Developer,Active,Active
+E025,Charlotte Bose,Principal Architect,Active,Active
+E026,Siddharth Thomas,Solutions Architect,Active,Active
+E027,Amelia Kulkarni,Tech Lead,2026-11-10,2026-11-11
+E028,Karan Taylor,Senior DevOps Engineer,Active,Active
+E029,Harper Rao,Senior Developer,Active,Active
+E030,Dev Moore,Data Engineer,Active,Active
+E031,Evelyn Desai,QA Automation Engineer,Active,Active
+E032,Nikhil Jackson,Junior Developer,Active,Active
+E033,Abigail Pillai,Principal Architect,Active,Active
+E034,Varun Martin,Solutions Architect,2026-11-20,2026-11-24
+E035,Emily Sinha,Tech Lead,Active,Active
+E036,Rahul Lee,Senior DevOps Engineer,Active,Active
+E037,Elizabeth Chatterjee,Senior Developer,Active,Active
+E038,Sanjay Perez,Data Engineer,Active,Active
+E039,Sofia Bhat,QA Automation Engineer,Active,Active
+E040,Manish Thompson,Junior Developer,Active,Active
+E041,Avery Shetty,Principal Architect,Active,Active
+E042,Deepak White,Solutions Architect,Active,Active
+E043,Ella Banerjee,Tech Lead,Active,Active
+E044,Suresh Harris,Senior DevOps Engineer,Active,Active
+E045,Scarlett Mishra,Senior Developer,Active,Active
+E046,Pranav Sanchez,Data Engineer,Active,Active
+E047,Grace Das,QA Automation Engineer,Active,Active
+E048,Tarun Clark,Junior Developer,Active,Active
+E049,Chloe Saxena,Principal Architect,Active,Active
+E050,Amit Ramirez,Solutions Architect,Active,Active
+E051,Victoria Tiwari,Tech Lead,Active,Active
+E052,Rajesh Lewis,Senior DevOps Engineer,Active,Active
+E053,Riley Jain,Senior Developer,Active,Active
+E054,Gaurav Robinson,Data Engineer,Active,Active
+E055,Aria Agarwal,QA Automation Engineer,Active,Active

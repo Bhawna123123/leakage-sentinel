@@ -1,0 +1,6 @@
+.env
+.streamlit/secrets.toml
+data/audit_history.db
+venv/
+__pycache__/
+*.pyc

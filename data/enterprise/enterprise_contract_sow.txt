@@ -1,0 +1,27 @@
+MASTER SERVICES AGREEMENT & STATEMENT OF WORK (SOW-2026-09)
+Client: GlobalFinTech Solutions Corp.
+Project: Project Titan-II (Core Cloud Banking Migration)
+Effective Date: October 1, 2026
+
+1. SCOPE OF SERVICES & AUTHORIZED PERSONNEL
+1.1 Engagement Overview. Provider shall deliver cloud engineering, data architecture, cybersecurity, and QA assurance services for GlobalFinTech Solutions Corp. under Project Titan-II.
+1.2 Authorized Roster Requirement. Only personnel explicitly listed and approved on the Client-countersigned Master HR & Access Roster are authorized to bill hours under this SOW. Any unapproved or shadow resources billed without prior written authorization shall be rejected in full (100% non-payable).
+
+2. COMMERCIAL RATE CARD SCHEDULE
+Under the approved Rate Card Schedule for Project Titan-II, resources shall be billed strictly up to the following maximum hourly caps (in USD):
+- Principal Architect: $175.00 USD per hour
+- Solutions Architect: $155.00 USD per hour
+- Tech Lead: $140.00 USD per hour
+- Senior DevOps Engineer: $130.00 USD per hour
+- Senior Developer: $105.00 USD per hour
+- Data Engineer: $100.00 USD per hour
+- QA Automation Engineer: $85.00 USD per hour
+- Junior Developer: $75.00 USD per hour
+
+3. INVOICING & RATE COMPLIANCE
+3.1 Monthly Billing. Provider shall submit itemized monthly invoices detailing Employee_ID, Name, Role, Hours_Billed, Billed_Hourly_Rate, and Total_Charged.
+3.2 Rate Cap Enforcement. Any hourly rate exceeding the contracted ceiling for the employee's designated roster role constitutes an overcharge subject to immediate credit memo recovery.
+
+4. INFORMATION SECURITY & OFFBOARDING SLA
+4.1 Access Revocation Window. Upon termination, resignation, or roll-off of any Provider personnel from Project Titan-II, Provider must revoke all SSO credentials, VPN certificates, cloud IAM keys, and repository access within 24 hours of the recorded Offboard_Date.
+4.2 Liquidated Damages for SLA Breach. Failure to deactivate system access within the 24-hour grace window shall incur a strict non-compliance penalty of $1,000.00 USD per calendar day for each day access remains active beyond the allowed grace period.
