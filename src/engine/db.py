@@ -468,7 +468,7 @@ def fetch_decision_history() -> list:
     conn.close()
     return rows
 
-def reset_audit_database():
+def clear_audit_history():
     init_db()
     conn = sqlite3.connect(DB_PATH)
     conn.execute("DELETE FROM audit_invoice_lines")

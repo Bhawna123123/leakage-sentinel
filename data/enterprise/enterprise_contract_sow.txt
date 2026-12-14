@@ -24,4 +24,4 @@ Under the approved Rate Card Schedule for Project Titan-II, resources shall be b
 
 4. INFORMATION SECURITY & OFFBOARDING SLA
 4.1 Access Revocation Window. Upon termination, resignation, or roll-off of any Provider personnel from Project Titan-II, Provider must revoke all SSO credentials, VPN certificates, cloud IAM keys, and repository access within 24 hours of the recorded Offboard_Date.
-4.2 Liquidated Damages for SLA Breach. Failure to deactivate system access within the 24-hour grace window shall incur a strict non-compliance penalty of $1,000.00 USD per calendar day for each day access remains active beyond the allowed grace period.
+4.2 Liquidated Damages for SLA Breach. Failure to deactivate system access within the 24-hour grace window shall incur a strict non-compliance penalty of $500.00 USD per calendar day for each day access remains active beyond the allowed grace period.

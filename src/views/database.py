@@ -1,7 +1,7 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
-from src.engine.db import DB_PATH, reset_audit_database, init_db
+from src.engine.db import DB_PATH, clear_audit_history, init_db
 
 
 def render_database_page(user_perms: dict):

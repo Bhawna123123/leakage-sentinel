@@ -14,4 +14,4 @@ To support specialized cloud security hardening and AI model governance under Ph
 
 3. PRECEDENCE & STRICT ENFORCEMENT
 3.1 All other role caps defined in Section 2 of the primary SOW-2026-09 ($175.00/hr Principal Architect, $155.00/hr Solutions Architect, $140.00/hr Tech Lead, $130.00/hr Senior DevOps Engineer, $105.00/hr Senior Developer, $100.00/hr Data Engineer, $85.00/hr QA Automation Engineer, and $75.00/hr Junior Developer) remain strictly binding without upward adjustment.
-3.2 The 24-hour offboarding system access revocation SLA and $1,000.00 USD per day liquidated damages penalty defined in Section 4 of SOW-2026-09 apply in full to all personnel billed under this Addendum.
+3.2 The 24-hour offboarding system access revocation SLA and $500.00 USD per day liquidated damages penalty defined in Section 4 of SOW-2026-09 apply in full to all personnel billed under this Addendum.
