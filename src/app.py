@@ -122,6 +122,7 @@ components.html(
 user_email = (
     getattr(st.user, "email", None)
     or getattr(st.user, "preferred_username", None)
+    or getattr(st.user, "upn", None)
     or ""
 ).strip().lower()
 user_name = st.user.get("name", user_email)
