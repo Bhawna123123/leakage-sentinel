@@ -63,6 +63,7 @@ def init_db():
             provider TEXT,
             client_name TEXT,
             project_name TEXT,
+            total_invoice_value REAL,
             total_leakage REAL,
             total_penalty REAL,
             total_mitigated REAL,
@@ -279,8 +280,8 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
     cur = conn.execute(
         """
         INSERT INTO audit_runs 
-        (timestamp, auditor_email, provider, client_name, project_name, total_leakage, total_penalty, total_mitigated, exceptions_count, rules_json, exceptions_json, states_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (timestamp, auditor_email, provider, client_name, project_name, total_invoice_value, total_leakage, total_penalty, total_mitigated, exceptions_count, rules_json, exceptions_json, states_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -288,6 +289,7 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
             provider,
             rules_obj.client_name,
             rules_obj.project_name,
+            float(results.get("total_billed", 0.0)),
             float(results.get("total_leakage", 0.0)),
             float(results.get("total_penalty", 0.0)),
             float(results.get("total_risk_mitigated", 0.0)),
@@ -475,3 +477,15 @@ def reset_audit_database():
     conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('audit_runs', 'audit_invoice_lines', 'exception_decisions')")
     conn.commit()
     conn.close()
+
+def fetch_run_states(run_id: int) -> dict | None:
+    """Fetches the latest Maker-Checker exception_states from SQLite for real-time multi-user sync."""
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute("SELECT states_json FROM audit_runs WHERE id = ?", (run_id,))
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return None
+    raw_states = json.loads(row[0] or "{}")
+    return {int(k): v for k, v in raw_states.items()}

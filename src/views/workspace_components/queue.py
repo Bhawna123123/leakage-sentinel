@@ -32,12 +32,12 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
             has_invoice_df = active_df_invoice is not None and not active_df_invoice.empty
 
             if exceptions and has_invoice_df:
-                hdr_col, exp1_col, exp2_col = st.columns([2.1, 1.15, 1.25], vertical_alignment="center")
+                hdr_col, sync_col, exp1_col, exp2_col = st.columns([1.85, 0.42, 1.15, 1.25], vertical_alignment="center")
             elif exceptions:
-                hdr_col, exp1_col = st.columns([3.2, 1.3], vertical_alignment="center")
+                hdr_col, sync_col, exp1_col = st.columns([2.85, 0.42, 1.3], vertical_alignment="center")
                 exp2_col = None
             else:
-                hdr_col = st.container()
+                hdr_col, sync_col = st.columns([3.8, 0.42], vertical_alignment="center")
                 exp1_col = exp2_col = None
 
             with hdr_col:
@@ -52,6 +52,9 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                     """,
                     unsafe_allow_html=True,
                 )
+
+            if sync_col.button("", icon=":material/sync:", key="sync_queue_states_btn", help="Sync latest workflow updates from teammates", use_container_width=True):
+                st.rerun()
 
             if exceptions and exp1_col is not None:
                 export_rows = []

@@ -20,7 +20,7 @@ import streamlit.components.v1 as components
 load_dotenv()
 
 st.set_page_config(
-    page_title="Leakage Sentinel | Revenue Assurance",
+    page_title="Leakage Sentinel",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
