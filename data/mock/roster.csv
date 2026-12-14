@@ -1,4 +1,5 @@
-Employee_ID,Name,Role,Offboard_Date,Access_Deactivation_Date
-E001,John Doe,Tech Lead,2026-06-15,2026-06-16
-E002,Sarah Jenkins,Senior Developer,2026-08-10,2026-08-20
-E003,David Kim,Junior Developer,Active,Active
+Employee_ID,Name,Role,Status,Offboard_Date,Access_Revoked_Date
+E001,Sarah Jenkins,Senior Developer,Active,,
+E002,Rajesh Nair,Tech Lead,Active,,
+E003,David Kim,Junior Developer,Offboarded,2026-05-01,2026-05-10
+E004,Priya Menon,Senior Developer,Offboarded,2026-05-15,2026-05-15

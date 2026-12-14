@@ -77,6 +77,6 @@ def send_it_ticket_email(to_email: str, subject: str, body: str) -> tuple[bool, 
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
 
-        return True, f"✅ Real IT ticket email sent via {smtp_host} to {to_email}."
+        return True, f"IT ticket email sent via {smtp_host} to {to_email}."
     except Exception as e:
         return False, f"SMTP Delivery Failed: {e}"

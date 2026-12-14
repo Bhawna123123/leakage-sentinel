@@ -13,7 +13,7 @@ def render_governance_page():
 
     df_dec = pd.DataFrame(
         decision_rows,
-        columns=["Run ID", "Timestamp", "Actor Email", "Client", "Project", "Resource", "Exception Type", "Impact ($)", "Lifecycle Event", "Justification / Reference"]
+        columns=["Decision ID", "Run ID", "Timestamp", "Actor Email", "Client", "Project", "Resource", "Exception Type", "Impact ($)", "Lifecycle Event", "Justification / Reference"]
     )
     df_dec["Run ID"] = df_dec["Run ID"].apply(lambda x: f"#{int(x)}" if pd.notna(x) else "—")
 
@@ -43,4 +43,4 @@ def render_governance_page():
             df_dec["Resource"].str.lower().str.contains(q, na=False)
         ]
 
-    st.dataframe(df_dec, use_container_width=True, hide_index=True, height=460)
+    st.dataframe(df_dec, use_container_width=True, hide_index=True, height=360)

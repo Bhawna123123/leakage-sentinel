@@ -1,11 +1,14 @@
 import os
 import pdfplumber
 import time
+import json
+import boto3
+import re
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from google.genai.errors import ServerError, ClientError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 # Load the API key from .env BEFORE initializing the client
 load_dotenv()
@@ -27,15 +30,6 @@ class ContractSchema(BaseModel):
     billing_rules: list[BillingRule] = Field(description="All billable job roles and their contracted hourly rates")
     offboarding_slas: OffboardingSla
 
-# 2. Initialize the core Gemini Developer API Client
-client = genai.Client(
-    http_options=types.HttpOptions(
-        timeout=15_000,
-        retry_options=types.HttpRetryOptions(attempts=1)
-    )
-)
-# client = genai.Client()
-
 def read_contract_file(file_source) -> str:
     """Extracts text from a local file path or a Streamlit UploadedFile (PDF or TXT)."""
     if isinstance(file_source, str):
@@ -50,48 +44,62 @@ def read_contract_file(file_source) -> str:
                 return "\n".join(page.extract_text() or "" for page in pdf.pages)
         return file_source.getvalue().decode("utf-8")
 
-def extract_contract_rules(contract_text: str, provider: str = "OpenAI", api_key: str = None) -> ContractSchema:
-    clean_text = contract_text[:60000].strip()
-    if not clean_text:
-        raise ValueError("No readable text found in the uploaded contract. Make sure the PDF contains selectable text, not a scanned image.")
+def extract_with_bedrock(prompt, system_instruction, model_id=None, schema=None):
+    model_ids = [
+        "us.openai.gpt-6.2-astra",
+        "us.openai.gpt-6-astra"
+    ]
 
-    system_instruction = """
-    You are an expert Enterprise Procurement and Compliance Auditor. Carefully read the ENTIRE contract text—including later sections, schedules, and rate tables—to extract ALL commercial billing rates and offboarding security SLA rules.
-
-    Extraction & Conversion Rules:
-    1. billing_rules: Extract EVERY distinct job role/title and its corresponding hourly rate into the list (e.g., Senior Developer = 100.0, Tech Lead = 140.0, Junior Developer = 70.0).
-    2. system_access_revocation_window_hours: Look for offboarding, access revocation, key deactivation, or Active Directory/Okta termination deadlines. Convert days to hours if needed (e.g., "1 day" or "24 hours" = 24; "2 days" = 48).
-    3. daily_non_compliance_penalty_amount: Look for daily fines, liquidated damages, or service-credit penalties per day for late access revocation or offboarding delays (e.g., "$1,000 per day" = 1000.0).
-    4. source_clause_excerpt: Copy the exact verbatim 2-5 lines/sentences from the contract text where you extracted the billing rate or offboarding SLA rule so a Finance Manager can verify the evidence.
-    5. amendment precedence: If multiple documents are provided (e.g., an MSA/SOW plus an Amendment or Addendum), any updated hourly rates, new roles, or modified offboarding SLA windows/penalties in the Amendment/Addendum strictly supersede the earlier document's terms.
-    """
-
-    prompt = f"Analyze the entire contract below and extract all role rate tiers and offboarding SLA parameters:\n\n{clean_text}"
-
-    # --- PROVIDER 1: OPENAI ---
-    if provider == "OpenAI":
-        from openai import OpenAI
-        key = api_key or os.environ.get("OPENAI_API_KEY")
-        if not key:
-            raise ValueError("Missing OPENAI_API_KEY. Please add it to your .env file.")
-        oa_client = OpenAI(api_key=key)
-        completion = oa_client.beta.chat.completions.parse(
-            model="gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": system_instruction},
-                {"role": "user", "content": prompt}
-            ],
-            response_format=ContractSchema,
-            temperature=0.1,
+    client = boto3.client(
+        "bedrock-runtime",
+        region_name=os.getenv("AWS_REGION", "us-east-1"),
+        config=__import__("botocore.config", fromlist=["Config"]).Config(
+            connect_timeout=15,
+            read_timeout=120,
+            retries={"max_attempts": 2, "mode": "standard"}
         )
-        return completion.choices[0].message.parsed
+    )
 
-    # --- PROVIDER 2: GOOGLE GEMINI ---
-    from google import genai
-    from google.genai import types
+    errors = []
+
+    for model_id in dict.fromkeys(model_ids):
+        try:
+            response = client.converse(
+                modelId=model_id,
+                system=[{"text": system_instruction}],
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [{"text": prompt}]
+                    }
+                ],
+                inferenceConfig={
+                    "maxTokens": 8000                }
+            )
+
+            result_text = "".join(
+                block.get("text", "")
+                for block in response["output"]["message"]["content"]
+            ).strip()
+
+            if not result_text:
+                raise ValueError("Bedrock returned an empty response.")
+
+            return ContractSchema.model_validate_json(result_text)
+
+        except Exception as e:
+            errors.append(f"{model_id}: {type(e).__name__}: {e}")
+            continue
+
+    raise RuntimeError("All Bedrock models failed:\n" + "\n".join(errors))
+
+def extract_with_gemini(prompt, system_instruction, api_key=None):
     key = api_key or os.environ.get("GEMINI_API_KEY")
+
     if not key:
-        raise ValueError("Missing GEMINI_API_KEY. Please add it to your .env file.")
+        raise ValueError(
+            "Missing GEMINI_API_KEY. Please add it to your .env file."
+        )
 
     g_client = genai.Client(
         api_key=key,
@@ -102,11 +110,12 @@ def extract_contract_rules(contract_text: str, provider: str = "OpenAI", api_key
     )
 
     fallback_models = [
-        'gemini-3.5-flash-lite',
-        'gemini-3.7-flash',
-        'gemini-3.8-flash',
-        'gemini-3.6-flash'
+        "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash"
     ]
+
     errors = []
 
     for model_name in fallback_models:
@@ -119,76 +128,174 @@ def extract_contract_rules(contract_text: str, provider: str = "OpenAI", api_key
                     response_mime_type="application/json",
                     response_schema=ContractSchema,
                     temperature=0.1
-                ),
+                )
             )
+
             return ContractSchema.model_validate_json(response.text)
+
         except Exception as e:
             errors.append(f"{model_name}: {e}")
-            continue
 
-    raise RuntimeError("All Gemini fallback models failed:\n" + "\n".join(errors))
+    raise RuntimeError(
+        "All Gemini fallback models failed:\n" + "\n".join(errors)
+    )
 
-def draft_remediation_notice(client_name: str, project_name: str, exception_dict: dict, provider: str = "Gemini", api_key: str = "") -> str:
-    """Generates either an IT Security Access Revocation Ticket (for SLA breaches) or a Vendor Billing Dispute Notice."""
-    is_sla = "SLA" in exception_dict.get("type", "")
+def extract_with_openai(prompt, system_instruction, api_key=None):
+    from openai import OpenAI
 
-    if is_sla:
-        prompt = f"""
-        You are an Enterprise Security & Revenue Operations Analyst. Draft an urgent, concise internal IT Security / IAM Helpdesk ticket email requesting immediate system access revocation for an offboarded resource.
+    key = os.environ.get("OPENAI_API_KEY")
+    model = "gpt-4o-mini"
 
-        Engagement Context:
-        - Client: {client_name}
-        - Project: {project_name}
-        - Offboarded Resource: {exception_dict.get('resource')}
-        - Role: {exception_dict.get('role', 'N/A')}
-        - SLA Breach Details: {exception_dict.get('details')}
-        - Accrued Contractual SLA Penalty Exposure: ${exception_dict.get('impact', 0):,.2f} USD
+    if not key:
+        raise ValueError("Missing OPENAI_API_KEY.")
 
-        Instructions:
-        - Address it to IT Security Operations / IAM Support.
-        - Request immediate revocation of all active SSO sessions, VPN credentials, API keys, and repository access for the offboarded resource.
-        - Emphasize that daily contractual SLA penalties are actively accruing until deactivation is confirmed.
-        - Ask IT to reply with the deactivation timestamp and ServiceNow/Jira ticket reference ID for audit closure.
-        - Keep it crisp, professional, and ready to send (do not include a Subject line since the UI provides one separately).
-        """
-    else:
-        prompt = f"""
-        You are a Senior Revenue Assurance Controller. Draft a firm, polite, and concise commercial dispute notice regarding a contract billing discrepancy.
+    client = OpenAI(
+        api_key=key,
+        timeout=60,
+        max_retries=2
+    )
 
-        Engagement Context:
-        - Client: {client_name}
-        - Project: {project_name}
-        - Exception Type: {exception_dict.get('type')}
-        - Resource: {exception_dict.get('resource')}
-        - Role: {exception_dict.get('role', 'N/A')}
-        - Finding Details: {exception_dict.get('details')}
-        - Recoverable Financial Variance: ${exception_dict.get('impact', 0):,.2f} USD
-
-        Instructions:
-        - Reference the Master Services Agreement / SOW billing schedule.
-        - Request a formal credit memo or adjusted invoice reflecting the contractual rate/roster terms.
-        - Keep it professional, factual, and under 180 words (do not include a Subject line).
-        """
-
-    if provider == "OpenAI":
-        client = OpenAI(api_key=api_key or os.environ.get("OPENAI_API_KEY"))
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.2
+    try:
+        completion = client.beta.chat.completions.parse(
+            model=model,
+            messages=[
+                {"role": "system", "content": system_instruction},
+                {"role": "user", "content": prompt}
+            ],
+            response_format=ContractSchema,
+            temperature=0.1
         )
-        return response.choices[0].message.content.strip()
-    else:
-        client = genai.Client(api_key=api_key or os.environ.get("GEMINI_API_KEY"))
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0.2)
-        )
-        return response.text.strip()
 
+        parsed = completion.choices[0].message.parsed
+
+        if parsed is None:
+            raise ValueError("OpenAI returned no parsed contract data.")
+
+        return parsed
+
+    except Exception as e:
+        raise RuntimeError(f"OpenAI extraction failed ({type(e).__name__}): {e}") from e
+
+def extract_contract_rules(contract_text: str, provider: str = "AWS Bedrock (Open AI)", api_key: str = None, model_id: str = "us.openai.gpt-6.2-astra") -> ContractSchema:
+    clean_text = contract_text[:60000].strip()
+    if not clean_text:
+        raise ValueError("No readable text found in the uploaded contract. Make sure the PDF contains selectable text, not a scanned image.")
+
+    schema_json = json.dumps(ContractSchema.model_json_schema(), indent=2)
+
+    system_instruction = f"""You are an expert Enterprise Procurement and Compliance Auditor. Carefully read the ENTIRE contract text—including later sections, schedules, and rate tables—to extract ALL commercial billing rates and offboarding security SLA rules.
+
+Extraction & Conversion Rules:
+1. billing_rules: Extract EVERY distinct job role/title and its corresponding hourly rate into the list (e.g., Senior Developer = 100.0, Tech Lead = 140.0, Junior Developer = 70.0).
+2. system_access_revocation_window_hours: Look for offboarding, access revocation, key deactivation, or Active Directory/Okta termination deadlines. Convert days to hours if needed (e.g., "1 day" or "24 hours" = 24; "2 days" = 48).
+3. daily_non_compliance_penalty_amount: Look for daily fines, liquidated damages, or service-credit penalties per day for late access revocation or offboarding delays (e.g., "$1,000 per day" = 1000.0).
+4. source_clause_excerpt: Copy the exact verbatim 2-5 lines/sentences from the contract text where you extracted the billing rate or offboarding SLA rule so a Finance Manager can verify the evidence.
+5. amendment precedence: If multiple documents are provided (e.g., an MSA/SOW plus an Amendment or Addendum), any updated hourly rates, new roles, or modified offboarding SLA windows/penalties in the Amendment/Addendum strictly supersede the earlier document's terms.
+
+Output Format Requirements:
+Return ONLY a valid JSON object that strictly conforms to this exact JSON Schema (use the exact field names defined in the schema, with no markdown code fences or extra commentary):
+
+{schema_json}"""
+
+    prompt = f"Analyze the entire contract below and extract all role rate tiers and offboarding SLA parameters:\n\n{clean_text}"
+
+    # --- PROVIDERS ---
+    if provider in ("AWS Bedrock (Open AI)", "AWS Bedrock"):
+        return extract_with_bedrock(prompt, system_instruction)
+
+    elif provider == "Gemini":
+        return extract_with_gemini(prompt, system_instruction)
+
+    else:
+        raise ValueError(f"Unsupported AI provider: {provider}")
+
+def generate_text_with_bedrock(prompt: str, system_instruction: str) -> str:
+    model_ids = ["us.openai.gpt-6.2-astra", "us.openai.gpt-6-astra"]
+    b_client = boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-1"))
+    errors = []
+    for m_id in model_ids:
+        try:
+            resp = b_client.converse(
+                modelId=m_id,
+                system=[{"text": system_instruction}],
+                messages=[{"role": "user", "content": [{"text": prompt}]}],
+                inferenceConfig={"maxTokens": 8000},
+            )
+            text = "".join(b.get("text", "") for b in resp["output"]["message"]["content"]).strip()
+            if not text:
+                raise ValueError("Empty Bedrock response")
+            return text
+        except Exception as e:
+            errors.append(f"{m_id}: {e}")
+    raise RuntimeError("Bedrock text generation failed:\n" + "\n".join(errors))
+
+
+def generate_text_with_gemini(prompt: str, system_instruction: str, api_key: str = None) -> str:
+    key = api_key or os.environ.get("GEMINI_API_KEY")
+    if not key:
+        raise ValueError("Missing GEMINI_API_KEY.")
+    g_client = genai.Client(api_key=key)
+    models = ["gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-3.8-flash", "gemini-3.6-flash"]
+    errors = []
+    for m_name in models:
+        try:
+            resp = g_client.models.generate_content(
+                model=m_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
+            )
+            return resp.text.strip()
+        except Exception as e:
+            errors.append(f"{m_name}: {e}")
+    raise RuntimeError("Gemini text generation failed:\n" + "\n".join(errors))
+
+def draft_remediation_notice(arg1, arg2, arg3, provider: str = "AWS Bedrock", api_key: str = "") -> str:
+    if isinstance(arg1, dict):
+        exc, client_name, project_name = arg1, str(arg2), str(arg3)
+    elif isinstance(arg3, dict):
+        client_name, project_name, exc = str(arg1), str(arg2), arg3
+    else:
+        raise ValueError("Expected an exception dictionary.")
+
+    # Mask employee PII before sending prompt to LLM
+    raw_res = str(exc.get("resource", "Resource"))
+    id_match = re.search(r"\(([A-Za-z0-9_-]+)\)", raw_res)
+    masked_res = f"Resource ID {id_match.group(1)}" if id_match else "[REDACTED_RESOURCE]"
+    safe_details = re.sub(
+        r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+        "[REDACTED_EMAIL]",
+        str(exc.get("details", "")),
+    )
+    if raw_res != masked_res:
+        safe_details = safe_details.replace(raw_res, masked_res)
+
+    is_sla = "SLA" in exc.get("type", "")
+    sys_msg = (
+        "You are an Enterprise Security Analyst drafting urgent IT IAM access revocation tickets."
+        if is_sla
+        else "You are a Senior Revenue Controller drafting polite commercial billing dispute notices."
+    )
+    action_goal = (
+        f"Address IT Security / IAM Support. Request immediate revocation of SSO, VPN, API keys, and repo access for {masked_res} to halt daily SLA penalties. Ask for deactivation timestamp and ticket ID."
+        if is_sla
+        else "Reference the MSA/SOW rate schedule and request a formal credit memo or adjusted invoice under 180 words."
+    )
+    prompt = (
+        f"Client: {client_name} | Project: {project_name}\n"
+        f"Type: {exc.get('type')} | Resource: {masked_res} | Impact: ${exc.get('impact', 0):,.2f}\n"
+        f"Details: {safe_details}\n\n{action_goal} (No subject line)."
+    )
+
+    if provider in ("AWS Bedrock (Open AI)", "AWS Bedrock"):
+        drafted = generate_text_with_bedrock(prompt, sys_msg)
+    elif provider == "Gemini":
+        drafted = generate_text_with_gemini(prompt, sys_msg, api_key=api_key)
+    else:
+        raise ValueError(f"Unsupported AI provider: {provider}")
+
+    return drafted.replace(masked_res, raw_res)
 
 if __name__ == "__main__":
-    print("🚀 Extracting rules from contract...")
+    print("Extracting rules from contract...")
     rules = extract_contract_rules("data/mock/contract.txt")
     print(rules.model_dump_json(indent=2))

@@ -7,9 +7,10 @@ DB_PATH = "data/audit_history.db"
 
 ROLE_PRESETS = {
     "Admin": {
-        "can_approve_disputes": 0,
-        "can_waive_exceptions": 0,
-        "can_remediate_it": 0,
+        "can_approve_disputes": 1,
+        "can_waive_exceptions": 1,
+        "can_remediate_it": 1,
+        "can_override_policy": 1,
         "can_manage_users": 1,
         "can_configure_ai": 1,
     },
@@ -17,13 +18,15 @@ ROLE_PRESETS = {
         "can_approve_disputes": 1,
         "can_waive_exceptions": 1,
         "can_remediate_it": 1,
+        "can_override_policy": 1,
         "can_manage_users": 0,
         "can_configure_ai": 0,
     },
     "Finance-Analyst": {
         "can_approve_disputes": 0,
         "can_waive_exceptions": 0,
-        "can_remediate_it": 0,
+        "can_remediate_it": 1,
+        "can_override_policy": 0,
         "can_manage_users": 0,
         "can_configure_ai": 0,
     }
@@ -39,11 +42,19 @@ def init_db():
             can_approve_disputes INTEGER DEFAULT 0,
             can_waive_exceptions INTEGER DEFAULT 0,
             can_remediate_it INTEGER DEFAULT 0,
+            can_override_policy INTEGER DEFAULT 0,
             can_manage_users INTEGER DEFAULT 0,
             can_configure_ai INTEGER DEFAULT 0,
             created_at TEXT
         )
     """)
+
+    # Safe migration if upgrading an existing database file
+    try:
+        conn.execute("ALTER TABLE users ADD COLUMN can_override_policy INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
+
     conn.execute("""
         CREATE TABLE IF NOT EXISTS audit_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,6 +70,21 @@ def init_db():
             rules_json TEXT,
             exceptions_json TEXT,
             states_json TEXT
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS audit_invoice_lines (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL,
+            invoice_id TEXT,
+            employee_id TEXT,
+            name TEXT,
+            role TEXT,
+            hours_billed REAL,
+            billed_hourly_rate REAL,
+            total_charged REAL,
+            source_invoice TEXT,
+            FOREIGN KEY (run_id) REFERENCES audit_runs(id) ON DELETE CASCADE
         )
     """)
     conn.execute("""
@@ -83,24 +109,25 @@ def init_db():
         )
     """)
 
-    # Bootstrap Env Seeding: seed ONLY the single initial Admin user if table is empty
+    # Seed default users if table is empty
     cur = conn.execute("SELECT COUNT(*) FROM users")
     if cur.fetchone()[0] == 0:
         bootstrap_admin = os.environ.get("BOOTSTRAP_ADMIN_EMAIL", "admin@sentinel-demo.com").strip().lower()
-        
         seed_users = [
             (bootstrap_admin, "Admin"),
             ("bhawnanov17@gmail.com", "Finance-Admin"),
             ("lg3877482@gmail.com", "Finance-Analyst"),
         ]
-
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for email, role in seed_users:
             perms = ROLE_PRESETS[role]
             conn.execute(
                 """
-                INSERT INTO users (email, role_name, can_approve_disputes, can_waive_exceptions, can_remediate_it, can_manage_users, can_configure_ai, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO users (
+                    email, role_name, can_approve_disputes, can_waive_exceptions,
+                    can_remediate_it, can_override_policy, can_manage_users, can_configure_ai, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     email.strip().lower(),
@@ -108,37 +135,41 @@ def init_db():
                     perms["can_approve_disputes"],
                     perms["can_waive_exceptions"],
                     perms["can_remediate_it"],
+                    perms["can_override_policy"],
                     perms["can_manage_users"],
                     perms["can_configure_ai"],
                     now_str
                 )
             )
+
+    # Seed default settings if absent
+    default_settings = {
+        "default_provider": "AWS Bedrock",
+        "sso_provider_mode": "Both",
+        "it_helpdesk_email": os.environ.get("IT_HELPDESK_EMAIL", "it-security-desk@company.com"),
+        "auto_remediate_sla": "True",
+        "auto_remediate_rate_cap": "0.0",
+    }
+    for k, v in default_settings.items():
+        conn.execute(
+            "INSERT OR IGNORE INTO system_settings (setting_key, setting_value) VALUES (?, ?)",
+            (k, str(v)),
+        )
+
     conn.commit()
     conn.close()
-    # cur = conn.execute("SELECT COUNT(*) FROM users")
-    # if cur.fetchone()[0] == 0:
-    #     bootstrap_admin = os.environ.get("BOOTSTRAP_ADMIN_EMAIL", "admin@sentinel-demo.com").strip().lower()
-    #     perms = ROLE_PRESETS["Admin"]
-    #     conn.execute(
-    #         """
-    #         INSERT INTO users (email, role_name, can_approve_disputes, can_waive_exceptions, can_remediate_it, can_manage_users, can_configure_ai, created_at)
-    #         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    #         """,
-    #         (
-    #             bootstrap_admin, "Admin",
-    #             perms["can_approve_disputes"], perms["can_waive_exceptions"],
-    #             perms["can_remediate_it"], perms["can_manage_users"],
-    #             perms["can_configure_ai"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    #         )
-    #     )
-    # conn.commit()
-    # conn.close()
 
 def get_user_permissions(email: str) -> dict | None:
+    if not email:
+        return None
     init_db()
     conn = sqlite3.connect(DB_PATH)
     cur = conn.execute(
-        "SELECT email, role_name, can_approve_disputes, can_waive_exceptions, can_remediate_it, can_manage_users, can_configure_ai FROM users WHERE email = ?",
+        """
+        SELECT email, role_name, can_approve_disputes, can_waive_exceptions,
+               can_remediate_it, can_override_policy, can_manage_users, can_configure_ai
+        FROM users WHERE email = ?
+        """,
         (email.strip().lower(),)
     )
     row = cur.fetchone()
@@ -151,14 +182,21 @@ def get_user_permissions(email: str) -> dict | None:
         "can_approve_disputes": bool(row[2]),
         "can_waive_exceptions": bool(row[3]),
         "can_remediate_it": bool(row[4]),
-        "can_manage_users": bool(row[5]),
-        "can_configure_ai": bool(row[6]),
+        "can_override_policy": bool(row[5]),
+        "can_manage_users": bool(row[6]),
+        "can_configure_ai": bool(row[7]),
     }
 
 def fetch_all_users() -> list:
     init_db()
     conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute("SELECT email, role_name, can_approve_disputes, can_waive_exceptions, can_remediate_it, can_manage_users, can_configure_ai FROM users ORDER BY created_at ASC")
+    cur = conn.execute(
+        """
+        SELECT email, role_name, can_approve_disputes, can_waive_exceptions,
+               can_remediate_it, can_override_policy, can_manage_users, can_configure_ai
+        FROM users ORDER BY created_at ASC
+        """
+    )
     rows = cur.fetchall()
     conn.close()
     return rows
@@ -169,21 +207,26 @@ def upsert_user(email: str, role_name: str):
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
         """
-        INSERT INTO users (email, role_name, can_approve_disputes, can_waive_exceptions, can_remediate_it, can_manage_users, can_configure_ai, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (
+            email, role_name, can_approve_disputes, can_waive_exceptions,
+            can_remediate_it, can_override_policy, can_manage_users, can_configure_ai, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(email) DO UPDATE SET
             role_name=excluded.role_name,
             can_approve_disputes=excluded.can_approve_disputes,
             can_waive_exceptions=excluded.can_waive_exceptions,
             can_remediate_it=excluded.can_remediate_it,
+            can_override_policy=excluded.can_override_policy,
             can_manage_users=excluded.can_manage_users,
             can_configure_ai=excluded.can_configure_ai
         """,
         (
             email.strip().lower(), role_name,
             perms["can_approve_disputes"], perms["can_waive_exceptions"],
-            perms["can_remediate_it"], perms["can_manage_users"],
-            perms["can_configure_ai"], datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            perms["can_remediate_it"], perms["can_override_policy"],
+            perms["can_manage_users"], perms["can_configure_ai"],
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         )
     )
     conn.commit()
@@ -196,9 +239,43 @@ def delete_user(email: str):
     conn.commit()
     conn.close()
 
+def get_setting(key: str, default: str = "") -> str:
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute("SELECT setting_value FROM system_settings WHERE setting_key = ?", (key,))
+    row = cur.fetchone()
+    conn.close()
+    return row[0] if row and row[0] is not None else default
+
+def set_setting(key: str, value: str):
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        """
+        INSERT INTO system_settings (setting_key, setting_value)
+        VALUES (?, ?)
+        ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value
+        """,
+        (key, str(value))
+    )
+    conn.commit()
+    conn.close()
+
 def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -> int:
     init_db()
     conn = sqlite3.connect(DB_PATH)
+    exceptions = results.get("exceptions", [])
+    initial_states = {}
+    for idx, exc in enumerate(exceptions, start=1):
+        if "auto_state" in exc and isinstance(exc["auto_state"], dict):
+            initial_states[str(idx)] = exc["auto_state"]
+        else:
+            initial_states[str(idx)] = {
+                "stage": "NEW",
+                "label": "Detected",
+                "note": "Awaiting analyst review",
+            }
+
     cur = conn.execute(
         """
         INSERT INTO audit_runs 
@@ -211,13 +288,13 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
             provider,
             rules_obj.client_name,
             rules_obj.project_name,
-            results["total_leakage"],
-            results["total_penalty"],
-            results["total_risk_mitigated"],
-            len(results["exceptions"]),
+            float(results.get("total_leakage", 0.0)),
+            float(results.get("total_penalty", 0.0)),
+            float(results.get("total_risk_mitigated", 0.0)),
+            len(exceptions),
             rules_obj.model_dump_json(),
-            json.dumps(results["exceptions"]),
-            json.dumps({})
+            json.dumps(exceptions),
+            json.dumps(initial_states),
         )
     )
     run_id = cur.lastrowid
@@ -225,16 +302,77 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
     conn.close()
     return run_id
 
-def update_audit_run_states(run_id: int, states_dict: dict):
-    if not run_id:
+def save_audit_invoice_lines(run_id: int, df_invoice):
+    if df_invoice is None or df_invoice.empty:
         return
     init_db()
-    # Convert integer keys to strings for clean JSON serialization
-    serializable = {str(k): v for k, v in states_dict.items()}
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("UPDATE audit_runs SET states_json = ? WHERE id = ?", (json.dumps(serializable), run_id))
+    rows = []
+    for idx, (_, row) in enumerate(df_invoice.iterrows(), start=1):
+        rows.append((
+            run_id,
+            str(row.get("Invoice_ID", row.get("Invoice_Number", f"INV-{idx + 1:03d}"))).strip(),
+            str(row.get("Employee_ID", "")).strip(),
+            str(row.get("Name", "")).strip(),
+            str(row.get("Role", "")).strip(),
+            float(row.get("Hours_Billed", 0.0)),
+            float(row.get("Billed_Hourly_Rate", 0.0)),
+            float(row.get("Total_Charged", 0.0)),
+            str(row.get("Source_Invoice", "invoice.csv")).strip(),
+        ))
+    conn.executemany(
+        """
+        INSERT INTO audit_invoice_lines
+        (run_id, invoice_id, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        rows
+    )
     conn.commit()
     conn.close()
+
+def fetch_audit_invoice_lines(run_id: int) -> list[dict]:
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute(
+        """
+        SELECT invoice_id, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice
+        FROM audit_invoice_lines
+        WHERE run_id = ?
+        ORDER BY id ASC
+        """,
+        (run_id,)
+    )
+    rows = cur.fetchall()
+    conn.close()
+    return [
+        {
+            "Invoice_ID": r[0] or f"INV-{idx:03d}",
+            "Employee_ID": r[1],
+            "Name": r[2],
+            "Role": r[3],
+            "Hours_Billed": r[4],
+            "Billed_Hourly_Rate": r[5],
+            "Total_Charged": r[6],
+            "Source_Invoice": r[7],
+        }
+        for idx, r in enumerate(rows, start=1)
+    ]
+
+def fetch_audit_history() -> list:
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    cur = conn.execute(
+        """
+        SELECT id, timestamp, auditor_email, provider, client_name, project_name,
+               total_leakage, total_penalty, total_mitigated, exceptions_count
+        FROM audit_runs
+        ORDER BY id DESC
+        """
+    )
+    rows = cur.fetchall()
+    conn.close()
+    return rows
 
 def load_audit_run_by_id(run_id: int) -> dict | None:
     init_db()
@@ -248,8 +386,11 @@ def load_audit_run_by_id(run_id: int) -> dict | None:
     if not row:
         return None
     raw_states = json.loads(row[9] or "{}")
-    # Restore integer keys for exception indexing
     restored_states = {int(k): v for k, v in raw_states.items()}
+
+    invoice_lines = fetch_audit_invoice_lines(run_id)
+    total_billed = sum(float(item.get("Total_Charged", 0.0)) for item in invoice_lines)
+
     return {
         "id": row[0],
         "timestamp": row[1],
@@ -259,13 +400,33 @@ def load_audit_run_by_id(run_id: int) -> dict | None:
             "total_leakage": row[4],
             "total_penalty": row[5],
             "total_risk_mitigated": row[6],
+            "total_billed": total_billed,
+            "invoice_line_count": len(invoice_lines),
+            "invoice_records": invoice_lines,
             "exceptions": json.loads(row[8] or "[]")
         },
         "rules_json": row[7],
         "exception_states": restored_states
     }
 
-def log_exception_decision(run_id: int | None, reviewer_email: str, client_name: str, project_name: str, exc: dict, decision: str, justification: str = ""):
+def update_audit_run_states(run_id: int, exception_states: dict, total_mitigated: float = None):
+    init_db()
+    conn = sqlite3.connect(DB_PATH)
+    serializable_states = {str(k): v for k, v in exception_states.items()}
+    if total_mitigated is not None:
+        conn.execute(
+            "UPDATE audit_runs SET states_json = ?, total_mitigated = ? WHERE id = ?",
+            (json.dumps(serializable_states), float(total_mitigated), run_id)
+        )
+    else:
+        conn.execute(
+            "UPDATE audit_runs SET states_json = ? WHERE id = ?",
+            (json.dumps(serializable_states), run_id)
+        )
+    conn.commit()
+    conn.close()
+
+def log_exception_decision(run_id: int, reviewer_email: str, client_name: str, project_name: str, exc: dict, decision: str, justification: str):
     init_db()
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -277,58 +438,40 @@ def log_exception_decision(run_id: int | None, reviewer_email: str, client_name:
         (
             run_id,
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            reviewer_email, client_name, project_name,
-            exc["resource"], exc["type"], exc["impact"],
-            decision, justification
+            reviewer_email,
+            client_name,
+            project_name,
+            exc.get("resource", ""),
+            exc.get("type", ""),
+            float(exc.get("impact", 0.0)),
+            decision,
+            justification,
         )
     )
     conn.commit()
     conn.close()
 
-def fetch_decision_history():
+def fetch_decision_history() -> list:
     init_db()
     conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute("SELECT run_id, timestamp, reviewer_email, client_name, project_name, resource, exception_type, financial_impact, decision, justification FROM exception_decisions ORDER BY id DESC")
-    rows = cur.fetchall()
-    conn.close()
-    return rows
-
-def fetch_audit_history():
-    init_db()
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute("SELECT id, timestamp, auditor_email, provider, client_name, project_name, total_leakage, total_penalty, total_mitigated, exceptions_count FROM audit_runs ORDER BY id DESC")
-    rows = cur.fetchall()
-    conn.close()
-    return rows
-
-def get_setting(key: str, default: str = "") -> str:
-    init_db()
-    conn = sqlite3.connect(DB_PATH)
-    cur = conn.execute("SELECT setting_value FROM system_settings WHERE setting_key = ?", (key,))
-    row = cur.fetchone()
-    conn.close()
-    return row[0] if row and row[0] else default
-
-def set_setting(key: str, value: str):
-    init_db()
-    conn = sqlite3.connect(DB_PATH)
-    conn.execute(
+    cur = conn.execute(
         """
-        INSERT INTO system_settings (setting_key, setting_value)
-        VALUES (?, ?)
-        ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value
-        """,
-        (key, value.strip())
+        SELECT id, run_id, timestamp, reviewer_email, client_name, project_name,
+               resource, exception_type, financial_impact, decision, justification
+        FROM exception_decisions
+        ORDER BY id DESC
+        """
     )
-    conn.commit()
+    rows = cur.fetchall()
     conn.close()
+    return rows
 
 def reset_audit_database():
-    """Clears all audit runs and governance decisions while preserving seeded users and system settings."""
     init_db()
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("DELETE FROM audit_runs")
+    conn.execute("DELETE FROM audit_invoice_lines")
     conn.execute("DELETE FROM exception_decisions")
-    conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('audit_runs', 'exception_decisions')")
+    conn.execute("DELETE FROM audit_runs")
+    conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('audit_runs', 'audit_invoice_lines', 'exception_decisions')")
     conn.commit()
     conn.close()

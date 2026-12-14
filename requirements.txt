@@ -7,3 +7,4 @@ pdfplumber
 pypdf
 google-genai
 openai
+boto3
