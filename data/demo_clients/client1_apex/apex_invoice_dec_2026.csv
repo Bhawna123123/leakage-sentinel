@@ -1,0 +1,21 @@
+Invoice_ID,Project,Employee_ID,Name,Role,Billing_Start_Date,Billing_End_Date,Hours_Billed,Billed_Hourly_Rate,Total_Charged
+APX-DEC-001,Core Banking Modernization,APX-101,Aarav Sharma,Principal Architect,2026-12-01,2026-12-31,160,165.0,26400.0
+APX-DEC-002,Core Banking Modernization,APX-102,Neha Kulkarni,Tech Lead,2026-12-01,2026-12-31,160,145.0,23200.0
+APX-DEC-003,Core Banking Modernization,APX-103,Rohan Deshmukh,Senior Java Developer,2026-12-01,2026-12-31,160,115.0,18400.0
+APX-DEC-004,Core Banking Modernization,APX-104,Priya Nair,Senior Java Developer,2026-12-01,2026-12-31,160,115.0,18400.0
+APX-DEC-005,Core Banking Modernization,APX-105,Vikram Malhotra,Senior Java Developer,2026-12-01,2026-12-31,160,115.0,18400.0
+APX-DEC-006,Core Banking Modernization,APX-106,Sneha Iyer,Senior Java Developer,2026-12-01,2026-12-08,48,115.0,5520.0
+APX-DEC-007,Core Banking Modernization,APX-107,Karthik Subramanian,QA Automation Engineer,2026-12-01,2026-12-31,160,85.0,13600.0
+APX-DEC-008,Core Banking Modernization,APX-108,Divya Menon,QA Automation Engineer,2026-12-01,2026-12-31,160,85.0,13600.0
+APX-DEC-009,Core Banking Modernization,APX-109,Siddharth Verma,Tech Lead,2026-12-01,2026-12-31,160,145.0,23200.0
+APX-DEC-010,Core Banking Modernization,APX-110,Ananya Chatterjee,QA Automation Engineer,2026-12-01,2026-12-31,160,85.0,13600.0
+APX-DEC-011,Digital Wealth Portal,APX-201,Rajeshwari Pillai,Cloud Solutions Architect,2026-12-01,2026-12-31,160,160.0,25600.0
+APX-DEC-012,Digital Wealth Portal,APX-202,Manish Tiwari,Senior React Developer,2026-12-01,2026-12-31,160,125.0,20000.0
+APX-DEC-013,Digital Wealth Portal,APX-203,Pooja Hegde,Senior React Developer,2026-12-01,2026-12-31,160,110.0,17600.0
+APX-DEC-014,Digital Wealth Portal,APX-204,Arjun Reddy,Senior React Developer,2026-12-01,2026-12-31,160,110.0,17600.0
+APX-DEC-015,Digital Wealth Portal,APX-205,Meera Krishnan,Data Engineer,2026-12-01,2026-12-31,160,120.0,19200.0
+APX-DEC-016,Digital Wealth Portal,APX-206,Nikhil Joshi,Data Engineer,2026-12-01,2026-12-31,160,120.0,19200.0
+APX-DEC-017,Digital Wealth Portal,APX-207,Kavita Bansal,Business Analyst,2026-12-01,2026-12-31,160,95.0,15200.0
+APX-DEC-018,Digital Wealth Portal,APX-208,Suresh Nambiar,Business Analyst,2026-12-01,2026-12-31,160,95.0,15200.0
+APX-DEC-019,Digital Wealth Portal,APX-209,Tanvi Gokhale,Senior React Developer,2026-12-01,2026-12-31,160,110.0,17600.0
+APX-DEC-020,Digital Wealth Portal,APX-210,Deepak Choudhary,Data Engineer,2026-12-01,2026-12-31,160,120.0,19200.0

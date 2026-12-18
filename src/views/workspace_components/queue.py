@@ -11,7 +11,7 @@ from src.views.workspace_components.modals import (
 from src.views.workspace_components.reports import build_corrected_invoice_df
 
 def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str, user_perms: dict, active_provider: str, active_api_key: str):
-    """Renders the Two-Panel Workspace: Cohesive Exception Queue (Left) + Contract Rules Inspector (Right)."""
+    """Renders the Two-Panel Workspace: Cohesive Exception Queue (Left) + Multi-Project Contract Rules Inspector (Right)."""
     role_name = str(user_perms.get("role_name", "")).strip()
     is_admin = bool(user_perms.get("can_configure_ai", False)) or role_name == "Admin"
     is_finance_admin = bool(user_perms.get("can_approve_disputes", False)) or role_name in ("Finance-Admin", "Admin")
@@ -19,6 +19,8 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
     can_waive = bool(user_perms.get("can_waive_exceptions", False)) or role_name in ("Finance-Admin", "Admin")
     can_remediate = bool(user_perms.get("can_remediate_it", False)) or role_name in ("Finance-Analyst", "Finance-Admin", "Admin")
     can_override = bool(user_perms.get("can_override_policy", False)) or role_name in ("Finance-Admin", "Admin")
+
+    billing_period = st.session_state.get("billing_period", "Current Cycle")
 
     left_panel, right_panel = st.columns([2.25, 1.0], gap="large")
 
@@ -42,12 +44,12 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
 
             with hdr_col:
                 st.markdown(
-                    """
+                    f"""
                     <div class="queue-panel-anchor" style="font-size: 1.02rem; font-weight: 700; color: #111827; margin-bottom: 2px;">
                         Actionable Exception Queue
                     </div>
                     <div style="font-size: 0.80rem; color: #6B7280;">
-                        Maker-Checker remediation &amp; SLA enforcement
+                        {extracted_rules.client_name} &bull; Cycle: <strong>{billing_period}</strong>
                     </div>
                     """,
                     unsafe_allow_html=True,
@@ -64,6 +66,7 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                     clean_stage = re.sub(r"[^\x20-\x7E]+", "", stage_label).strip()
                     note_val = raw_state.get("note", "") if isinstance(raw_state, dict) else ""
                     export_rows.append({
+                        "Project": exc.get("project", "General / MSA"),
                         "Type": exc["type"],
                         "Resource": exc["resource"],
                         "Impact_USD": exc["impact"],
@@ -76,7 +79,7 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                     "Export Audit CSV",
                     icon=":material/download:",
                     data=df_export.to_csv(index=False).encode("utf-8-sig"),
-                    file_name="leakage_sentinel_exceptions.csv",
+                    file_name=f"leakage_sentinel_exceptions_{extracted_rules.client_name.lower().replace(' ', '_')}.csv",
                     mime="text/csv",
                     use_container_width=True,
                 )
@@ -92,7 +95,7 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                         "Corrected Invoice",
                         icon=":material/receipt_long:",
                         data=df_corrected.to_csv(index=False).encode("utf-8-sig"),
-                        file_name=f"corrected_payable_invoice_{extracted_rules.project_name.lower().replace(' ', '_')}.csv",
+                        file_name=f"corrected_payable_invoice_{extracted_rules.client_name.lower().replace(' ', '_')}.csv",
                         mime="text/csv",
                         type="primary",
                         use_container_width=True,
@@ -100,7 +103,7 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
 
             st.markdown("<hr style='border: none; border-top: 1px solid #E5E7EB; margin: 14px 0 18px 0;'>", unsafe_allow_html=True)
             if not exceptions:
-                st.success("No billing variances, shadow resources, or SLA breaches detected for this engagement.")
+                st.success("No billing variances, shadow resources, or SLA breaches detected for this client and billing period.")
             else:
                 for idx, exc in enumerate(exceptions, start=1):
                     state_obj = st.session_state["exception_states"].get(idx) or st.session_state["exception_states"].get(str(idx)) or {}
@@ -123,6 +126,12 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                     else:
                         st_bg, st_fg, st_bd = "rgba(71, 125, 196, 0.10)", "#477DC4", "rgba(71, 125, 196, 0.25)"
 
+                    proj_label = str(exc.get("project", "")).strip()
+                    proj_pill_html = (
+                        f'<span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; padding: 2px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 600;">{proj_label}</span>'
+                        if proj_label else ""
+                    )
+
                     with st.container(border=True):
                         note_html = (
                             f"<div style='font-size: 0.75rem; color: #6B7280; margin-bottom: 10px;'>{note}</div>"
@@ -134,6 +143,7 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                         <span style="font-size: 0.96rem; font-weight: 700; color: #111827;">{exc['resource']}</span>
+                                        {proj_pill_html}
                                         <span style="background: {type_pill_bg}; color: {type_pill_fg}; border: 1px solid {type_pill_bd}; padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;">
                                             {exc['type']}
                                         </span>
@@ -168,23 +178,22 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                                 }
                                 if run_id:
                                     update_audit_run_states(run_id, st.session_state["exception_states"])
-                                    log_exception_decision(run_id, user_email, extracted_rules.client_name, extracted_rules.project_name, exc, "RAISED_FOR_APPROVAL", f"Escalated by {user_email}")
+                                    log_exception_decision(run_id, user_email, extracted_rules.client_name, exc.get("project") or extracted_rules.project_name, exc, "RAISED_FOR_APPROVAL", f"Escalated by {user_email}")
                                 st.rerun()
 
                         elif stage == "PENDING_APPROVAL":
-                            if is_finance_admin:
-                                if is_finance_admin and act_c2.button("Authorize Remediation", icon=":material/check_circle:", key=f"app_btn_{idx}", type="primary", use_container_width=True):
-                                    st.session_state["exception_states"][idx] = {
-                                        "stage": "APPROVED",
-                                        "label": "Authorized for Action",
-                                        "note": f"Approved by {user_email}",
-                                    }
-                                    if run_id:
-                                        update_audit_run_states(run_id, st.session_state["exception_states"])
-                                        log_exception_decision(run_id, user_email, extracted_rules.client_name, extracted_rules.project_name, exc, "APPROVED", f"Authorized by {user_email}")
-                                    st.rerun()
-                                if can_waive and act_c3.button("Waive Exception", icon=":material/gavel:", key=f"waive_btn_{idx}", use_container_width=True):
-                                    show_waive_modal(idx, exc, user_email, extracted_rules)
+                            if is_finance_admin and act_c2.button("Authorize Remediation", icon=":material/check_circle:", key=f"app_btn_{idx}", type="primary", use_container_width=True):
+                                st.session_state["exception_states"][idx] = {
+                                    "stage": "APPROVED",
+                                    "label": "Authorized for Action",
+                                    "note": f"Approved by {user_email}",
+                                }
+                                if run_id:
+                                    update_audit_run_states(run_id, st.session_state["exception_states"])
+                                    log_exception_decision(run_id, user_email, extracted_rules.client_name, exc.get("project") or extracted_rules.project_name, exc, "APPROVED", f"Authorized by {user_email}")
+                                st.rerun()
+                            if can_waive and act_c3.button("Waive Exception", icon=":material/gavel:", key=f"waive_btn_{idx}", use_container_width=True):
+                                show_waive_modal(idx, exc, user_email, extracted_rules)
 
                         elif stage == "APPROVED":
                             if can_remediate and act_c2.button("Execute Remediation", icon=":material/bolt:", key=f"rem_btn_{idx}", type="primary", use_container_width=True):
@@ -195,10 +204,11 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                                 show_policy_override_modal(idx, exc, user_email, extracted_rules)
 
                     st.markdown("<div style='height: 6px;'></div>", unsafe_allow_html=True)
-
-    # --- RIGHT PANEL: DOCKED CONTRACT RATE CARD & SLA GUARDRAILS ---
+    # --- RIGHT PANEL: DOCKED MULTI-PROJECT CONTRACT RATE CARD & SLA GUARDRAILS ---
     with right_panel:
         with st.container(border=True):
+            projects_list = getattr(extracted_rules, "projects", [])
+            multi_proj = len(projects_list) > 1
             st.markdown(
                 f"""
                 <div class="queue-panel-anchor" style="font-size: 1.02rem; font-weight: 700; color: #111827; margin-bottom: 2px;">
@@ -211,29 +221,56 @@ def render_two_panel_queue(audit_results: dict, extracted_rules, user_email: str
                 unsafe_allow_html=True,
             )
 
-            rate_df = pd.DataFrame([
-                {"Role Title": r.standard_role_title, "Max Cap": f"${r.contracted_hourly_rate:,.2f}/hr"}
-                for r in extracted_rules.billing_rules
-            ])
-            st.dataframe(rate_df, use_container_width=True, hide_index=True)
+            rate_rows = []
+            if projects_list:
+                for p in projects_list:
+                    for r in p.billing_rules:
+                        row_item = {"Role Title": r.standard_role_title, "Max Cap": f"${r.contracted_hourly_rate:,.2f}/hr"}
+                        if multi_proj:
+                            row_item = {"Project / SOW": p.project_name, **row_item}
+                        rate_rows.append(row_item)
+            else:
+                for r in extracted_rules.billing_rules:
+                    rate_rows.append({"Role Title": r.standard_role_title, "Max Cap": f"${r.contracted_hourly_rate:,.2f}/hr"})
+
+            st.dataframe(pd.DataFrame(rate_rows), use_container_width=True, hide_index=True)
 
             st.markdown("<hr style='border: none; border-top: 1px solid #E5E7EB; margin: 14px 0;'>", unsafe_allow_html=True)
-            st.markdown(
-                f"""
-                <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; font-size: 0.82rem; color: #4B5563;">
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Offboarding Revocation Window</span>
-                        <strong style="color: #111827;">{extracted_rules.offboarding_slas.system_access_revocation_window_hours} hrs</strong>
+
+            if multi_proj:
+                sla_rows = "".join(
+                    f'<div style="display: flex; justify-content: space-between; font-size: 0.80rem; color: #4B5563;">'
+                    f'<span><strong>{p.project_name}</strong> SLA</span>'
+                    f'<strong style="color: #111827;">{p.offboarding_slas.system_access_revocation_window_hours}h / ${p.offboarding_slas.daily_non_compliance_penalty_amount:,.0f}/d</strong>'
+                    f'</div>'
+                    for p in projects_list
+                )
+                st.markdown(
+                    f'<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px;">'
+                    f'{sla_rows}'
+                    f'<div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #4B5563; margin-top: 4px;">'
+                    f'<span>Total Exceptions Flagged</span>'
+                    f'<strong style="color: #111827;">{len(exceptions)}</strong>'
+                    f'</div></div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    f"""
+                    <div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; font-size: 0.82rem; color: #4B5563;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Offboarding Revocation Window</span>
+                            <strong style="color: #111827;">{extracted_rules.offboarding_slas.system_access_revocation_window_hours} hrs</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Daily Non-Compliance Fine</span>
+                            <strong style="color: #111827;">${extracted_rules.offboarding_slas.daily_non_compliance_penalty_amount:,.2f}/day</strong>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Total Exceptions Flagged</span>
+                            <strong style="color: #111827;">{len(exceptions)}</strong>
+                        </div>
                     </div>
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Daily Non-Compliance Fine</span>
-                        <strong style="color: #111827;">${extracted_rules.offboarding_slas.daily_non_compliance_penalty_amount:,.2f}/day</strong>
-                    </div>
-                    <div style="display: flex; justify-content: space-between;">
-                        <span>Total Exceptions Flagged</span>
-                        <strong style="color: #111827;">{len(exceptions)}</strong>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+                    """,
+                    unsafe_allow_html=True,
+                )

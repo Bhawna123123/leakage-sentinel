@@ -8,6 +8,7 @@ ROSTER_ALIASES = {
     "Employee_ID": ["employeeid", "empid", "staffid", "workerid", "resourceid", "contractorid", "id", "badgeid"],
     "Name": ["employeename", "fullname", "resourcename", "staffname", "workername", "consultant", "person"],
     "Role": ["jobtitle", "title", "designation", "position", "billingrole", "laborcategory", "skilltier"],
+    "Project": ["project", "projectname", "sow", "sowname", "engagement", "workorder", "wo", "track", "accountproject"],
     "Status": ["employeestatus", "workerstatus", "state", "activestatus"],
     "Offboard_Date": ["terminationdate", "enddate", "lastworkingday", "lwd", "exitdate", "rolloffdate", "offboardingdate"],
     "Access_Deactivation_Date": [
@@ -26,6 +27,7 @@ INVOICE_ALIASES = {
     "Employee_ID": ["employeeid", "empid", "staffid", "workerid", "resourceid", "contractorid", "id", "badgeid"],
     "Name": ["employeename", "fullname", "resourcename", "staffname", "workername", "consultant", "person"],
     "Role": ["jobtitle", "title", "designation", "position", "billingrole", "laborcategory", "skilltier"],
+    "Project": ["project", "projectname", "sow", "sowname", "engagement", "workorder", "wo", "track", "accountproject"],
     "Billing_Start_Date": ["billingstartdate", "startdate", "periodstart", "fromdate", "workstartdate", "servicestartdate"],
     "Billing_End_Date": ["billingenddate", "enddate", "periodend", "todate", "workenddate", "serviceenddate"],
     "Hours_Billed": ["hours", "billedhours", "totalhours", "workedhours", "qty", "quantity", "units", "effort"],
@@ -118,7 +120,7 @@ def normalize_dataframe_columns(
         else ["Employee_ID", "Name", "Hours_Billed", "Billed_Hourly_Rate", "Total_Charged"]
     )
     optional_defaults = (
-        {"Status": "Active", "Offboard_Date": "", "Access_Deactivation_Date": ""}
+        {"Status": "Active", "Offboard_Date": "", "Access_Deactivation_Date": "", "Project": "General / MSA"}
         if schema_type == "roster"
         else {"Billing_Start_Date": "", "Billing_End_Date": ""}
     )

@@ -14,6 +14,22 @@ from pydantic import BaseModel, Field, ConfigDict
 load_dotenv()
 
 # 1. Define the target structural schema using Pydantic
+# class BillingRule(BaseModel):
+#     standard_role_title: str = Field(description="The job title specified in the contract (e.g., Senior Developer, Tech Lead, Junior Developer)")
+#     contracted_hourly_rate: float = Field(description="The allowed hourly billing rate for this specific role")
+#     source_clause_excerpt: str = Field(default="", description="Exact verbatim 2-5 line excerpt from the contract where this role's billing rate is stated")
+
+# class OffboardingSla(BaseModel):
+#     system_access_revocation_window_hours: int = Field(description="Max hours allowed to kill system keys post-offboarding")
+#     daily_non_compliance_penalty_amount: float = Field(description="Daily financial fine for active keys past window")
+#     source_clause_excerpt: str = Field(default="", description="Exact verbatim 2-5 line excerpt from the contract stating the offboarding window and penalty")
+
+# class ContractSchema(BaseModel):
+#     client_name: str
+#     project_name: str
+#     billing_rules: list[BillingRule] = Field(description="All billable job roles and their contracted hourly rates")
+#     offboarding_slas: OffboardingSla
+
 class BillingRule(BaseModel):
     standard_role_title: str = Field(description="The job title specified in the contract (e.g., Senior Developer, Tech Lead, Junior Developer)")
     contracted_hourly_rate: float = Field(description="The allowed hourly billing rate for this specific role")
@@ -24,11 +40,33 @@ class OffboardingSla(BaseModel):
     daily_non_compliance_penalty_amount: float = Field(description="Daily financial fine for active keys past window")
     source_clause_excerpt: str = Field(default="", description="Exact verbatim 2-5 line excerpt from the contract stating the offboarding window and penalty")
 
+class ProjectContractRule(BaseModel):
+    project_name: str = Field(description="Project, SOW, or Work Order name (use 'General / MSA' if rates apply across all client projects)")
+    billing_rules: list[BillingRule] = Field(description="All billable job roles and their contracted hourly rates for this project/SOW")
+    offboarding_slas: OffboardingSla = Field(description="Offboarding access revocation SLA window and daily fine for this project/SOW")
+
 class ContractSchema(BaseModel):
-    client_name: str
-    project_name: str
-    billing_rules: list[BillingRule] = Field(description="All billable job roles and their contracted hourly rates")
-    offboarding_slas: OffboardingSla
+    client_name: str = Field(description="Enterprise client or hiring organization name")
+    projects: list[ProjectContractRule] = Field(description="All project/SOW rate cards and SLA schedules extracted across all uploaded contracts and addendums")
+
+    @property
+    def project_name(self) -> str:
+        names = [p.project_name for p in self.projects if p.project_name]
+        if not names:
+            return "General Engagement"
+        return names[0] if len(names) == 1 else f"{len(names)} Projects ({', '.join(names[:2])}{'...' if len(names) > 2 else ''})"
+
+    @property
+    def billing_rules(self) -> list[BillingRule]:
+        return [r for p in self.projects for r in p.billing_rules]
+
+    @property
+    def offboarding_slas(self) -> OffboardingSla:
+        return self.projects[0].offboarding_slas if self.projects else OffboardingSla(
+            system_access_revocation_window_hours=24,
+            daily_non_compliance_penalty_amount=0.0,
+        )
+
 
 def read_contract_file(file_source) -> str:
     """Extracts text from a local file path or a Streamlit UploadedFile (PDF or TXT)."""
@@ -176,6 +214,39 @@ def extract_with_openai(prompt, system_instruction, api_key=None):
     except Exception as e:
         raise RuntimeError(f"OpenAI extraction failed ({type(e).__name__}): {e}") from e
 
+# def extract_contract_rules(contract_text: str, provider: str = "AWS Bedrock (Open AI)", api_key: str = None, model_id: str = "us.openai.gpt-6.2-astra") -> ContractSchema:
+#     clean_text = contract_text[:60000].strip()
+#     if not clean_text:
+#         raise ValueError("No readable text found in the uploaded contract. Make sure the PDF contains selectable text, not a scanned image.")
+
+#     schema_json = json.dumps(ContractSchema.model_json_schema(), indent=2)
+
+#     system_instruction = f"""You are an expert Enterprise Procurement and Compliance Auditor. Carefully read the ENTIRE contract text—including later sections, schedules, and rate tables—to extract ALL commercial billing rates and offboarding security SLA rules.
+
+# Extraction & Conversion Rules:
+# 1. billing_rules: Extract EVERY distinct job role/title and its corresponding hourly rate into the list (e.g., Senior Developer = 100.0, Tech Lead = 140.0, Junior Developer = 70.0).
+# 2. system_access_revocation_window_hours: Look for offboarding, access revocation, key deactivation, or Active Directory/Okta termination deadlines. Convert days to hours if needed (e.g., "1 day" or "24 hours" = 24; "2 days" = 48).
+# 3. daily_non_compliance_penalty_amount: Look for daily fines, liquidated damages, or service-credit penalties per day for late access revocation or offboarding delays (e.g., "$1,000 per day" = 1000.0).
+# 4. source_clause_excerpt: Copy the exact verbatim 2-5 lines/sentences from the contract text where you extracted the billing rate or offboarding SLA rule so a Finance Manager can verify the evidence.
+# 5. amendment precedence: If multiple documents are provided (e.g., an MSA/SOW plus an Amendment or Addendum), any updated hourly rates, new roles, or modified offboarding SLA windows/penalties in the Amendment/Addendum strictly supersede the earlier document's terms.
+
+# Output Format Requirements:
+# Return ONLY a valid JSON object that strictly conforms to this exact JSON Schema (use the exact field names defined in the schema, with no markdown code fences or extra commentary):
+
+# {schema_json}"""
+
+#     prompt = f"Analyze the entire contract below and extract all role rate tiers and offboarding SLA parameters:\n\n{clean_text}"
+
+#     # --- PROVIDERS ---
+#     if provider in ("AWS Bedrock (Open AI)", "AWS Bedrock"):
+#         return extract_with_bedrock(prompt, system_instruction)
+
+#     elif provider == "Gemini":
+#         return extract_with_gemini(prompt, system_instruction)
+
+#     else:
+#         raise ValueError(f"Unsupported AI provider: {provider}")
+
 def extract_contract_rules(contract_text: str, provider: str = "AWS Bedrock (Open AI)", api_key: str = None, model_id: str = "us.openai.gpt-6.2-astra") -> ContractSchema:
     clean_text = contract_text[:60000].strip()
     if not clean_text:
@@ -183,17 +254,18 @@ def extract_contract_rules(contract_text: str, provider: str = "AWS Bedrock (Ope
 
     schema_json = json.dumps(ContractSchema.model_json_schema(), indent=2)
 
-    system_instruction = f"""You are an expert Enterprise Procurement and Compliance Auditor. Carefully read the ENTIRE contract text—including later sections, schedules, and rate tables—to extract ALL commercial billing rates and offboarding security SLA rules.
+    system_instruction = f"""You are an expert Enterprise Procurement and Compliance Auditor. Carefully read ALL uploaded contract documents—including MSAs, multiple SOWs, Addendums, and rate tables—to extract commercial billing rates and offboarding security SLA rules grouped by Project / SOW.
 
 Extraction & Conversion Rules:
-1. billing_rules: Extract EVERY distinct job role/title and its corresponding hourly rate into the list (e.g., Senior Developer = 100.0, Tech Lead = 140.0, Junior Developer = 70.0).
-2. system_access_revocation_window_hours: Look for offboarding, access revocation, key deactivation, or Active Directory/Okta termination deadlines. Convert days to hours if needed (e.g., "1 day" or "24 hours" = 24; "2 days" = 48).
-3. daily_non_compliance_penalty_amount: Look for daily fines, liquidated damages, or service-credit penalties per day for late access revocation or offboarding delays (e.g., "$1,000 per day" = 1000.0).
-4. source_clause_excerpt: Copy the exact verbatim 2-5 lines/sentences from the contract text where you extracted the billing rate or offboarding SLA rule so a Finance Manager can verify the evidence.
-5. amendment precedence: If multiple documents are provided (e.g., an MSA/SOW plus an Amendment or Addendum), any updated hourly rates, new roles, or modified offboarding SLA windows/penalties in the Amendment/Addendum strictly supersede the earlier document's terms.
+1. projects: Group extracted rules by each distinct Project / SOW / Work Order found across the documents. If an MSA defines baseline rates/SLAs without a specific project name, label that entry "General / MSA".
+2. billing_rules: Inside each project, extract EVERY distinct job role/title and its corresponding hourly rate (e.g., Senior Developer = 100.0, Tech Lead = 140.0).
+3. system_access_revocation_window_hours: Look for offboarding, access revocation, or Active Directory/Okta termination deadlines. Convert days to hours if needed (e.g., "1 day" = 24; "2 days" = 48).
+4. daily_non_compliance_penalty_amount: Look for daily fines, liquidated damages, or service-credit penalties per day for late access revocation (e.g., "$1,000 per day" = 1000.0).
+5. source_clause_excerpt: Copy the exact verbatim 2-5 lines/sentences from the contract text where each rate or offboarding SLA rule is stated.
+6. amendment precedence: If an Amendment or Addendum updates hourly rates, adds roles, or modifies offboarding SLA windows/penalties for a specific Project/SOW (or the MSA), those amended terms strictly supersede the earlier document's terms for that project.
 
 Output Format Requirements:
-Return ONLY a valid JSON object that strictly conforms to this exact JSON Schema (use the exact field names defined in the schema, with no markdown code fences or extra commentary):
+Return ONLY a valid JSON object that strictly conforms to this exact JSON Schema (with no markdown code fences or extra commentary):
 
 {schema_json}"""
 

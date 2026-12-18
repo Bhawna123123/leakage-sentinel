@@ -1,0 +1,12 @@
+STATEMENT OF WORK #2 & COMMERCIAL SCHEDULE
+Client Name: Meridian Health Systems
+Project Name: Patient Telehealth App
+
+1. COMMERCIAL BILLING RATES (PATIENT TELEHEALTH APP)
+For mobile and backend engineering under Patient Telehealth App, the following capped hourly rates apply:
+- Mobile Tech Lead: $140.00 per hour
+- iOS / Android Developer: $110.00 per hour
+- Security QA Engineer: $90.00 per hour
+
+2. OFFBOARDING & IAM ACCESS SLA (PATIENT TELEHEALTH APP)
+All credentials for offboarded Patient Telehealth App personnel must be deactivated within 48 hours of offboarding. Delays beyond 48 hours incur a contractual fine of $500.00 USD per day.

@@ -1,6 +1,0 @@
-Invoice_ID,Employee_ID,Name,Role,Billing_Start_Date,Billing_End_Date,Hours_Billed,Billed_Hourly_Rate,Total_Charged
-INV-101,E001,Sarah Jenkins,Senior Developer,2026-05-01,2026-05-31,160,125.00,20000.00
-INV-102,E002,Rajesh Nair,Tech Lead,2026-05-01,2026-05-31,160,140.00,22400.00
-INV-103,E003,David Kim,Junior Developer,2026-05-05,2026-05-20,80,70.00,5600.00
-INV-104,E004,Priya Menon,Senior Developer,2026-05-01,2026-05-31,160,100.00,16000.00
-INV-105,E099,Marcus Vance,Senior Developer,2026-05-01,2026-05-31,40,100.00,4000.00

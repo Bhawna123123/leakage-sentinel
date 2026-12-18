@@ -1,0 +1,13 @@
+MASTER SERVICES AGREEMENT & STATEMENT OF WORK #1
+Client Name: Apex Global Banking Corp
+Project Name: Core Banking Modernization
+
+1. COMMERCIAL BILLING RATES (CORE BANKING MODERNIZATION)
+Vendor shall invoice monthly in arrears strictly within the authorized billing cycle using the following capped hourly rates:
+- Principal Architect: $165.00 per hour
+- Tech Lead: $145.00 per hour
+- Senior Java Developer: $115.00 per hour
+- QA Automation Engineer: $85.00 per hour
+
+2. OFFBOARDING & IAM ACCESS REVOCATION SLA
+Upon resource offboarding or roll-off from Core Banking Modernization, Vendor must revoke all corporate SSO, VPN, and repository keys within 24 hours. Delays beyond 24 hours incur a daily non-compliance SLA penalty of $1,000.00 USD per day until access is terminated.

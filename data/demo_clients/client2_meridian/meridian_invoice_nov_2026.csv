@@ -1,0 +1,21 @@
+Invoice_ID,Project,Employee_ID,Name,Role,Billing_Start_Date,Billing_End_Date,Hours_Billed,Billed_Hourly_Rate,Total_Charged
+MRD-NOV-001,EHR Cloud Migration,MRD-101,Vikramaditya Sen,Lead Cloud Architect,2026-11-01,2026-11-30,160,170.0,27200.0
+MRD-NOV-002,Patient Telehealth App,MRD-102,Anjali Deshpande,DevOps Engineer,2026-11-01,2026-11-30,40,130.0,5200.0
+MRD-NOV-003,EHR Cloud Migration,MRD-103,Harishankar Menon,DevOps Engineer,2026-11-01,2026-11-30,160,130.0,20800.0
+MRD-NOV-004,EHR Cloud Migration,MRD-104,Swati Kulkarni,Full Stack Engineer,2026-11-01,2026-11-30,160,115.0,18400.0
+MRD-NOV-005,EHR Cloud Migration,MRD-105,Pranav Nanda,Full Stack Engineer,2026-11-01,2026-11-30,160,115.0,18400.0
+MRD-NOV-006,EHR Cloud Migration,MRD-106,Deepthi Rao,Full Stack Engineer,2026-11-01,2026-11-30,160,115.0,18400.0
+MRD-NOV-007,EHR Cloud Migration,MRD-107,Gautam Singhania,Clinical Data Analyst,2026-11-01,2026-11-30,160,95.0,15200.0
+MRD-NOV-008,EHR Cloud Migration,MRD-108,Shruti Mahajan,Clinical Data Analyst,2026-11-01,2026-11-30,160,95.0,15200.0
+MRD-NOV-009,EHR Cloud Migration,MRD-109,Tarun Bhatia,DevOps Engineer,2026-11-01,2026-11-30,160,130.0,20800.0
+MRD-NOV-010,EHR Cloud Migration,MRD-110,Nandini Krishnan,Full Stack Engineer,2026-11-01,2026-11-30,160,115.0,18400.0
+MRD-NOV-011,Patient Telehealth App,MRD-201,Abhishek Chatterjee,Mobile Tech Lead,2026-11-01,2026-11-30,160,140.0,22400.0
+MRD-NOV-012,Patient Telehealth App,MRD-202,Ritika Malhotra,iOS / Android Developer,2026-11-01,2026-11-30,160,110.0,17600.0
+MRD-NOV-013,Patient Telehealth App,MRD-203,Sandeep Hegde,iOS / Android Developer,2026-11-01,2026-11-30,160,110.0,17600.0
+MRD-NOV-014,Patient Telehealth App,MRD-204,Meghana Shetty,iOS / Android Developer,2026-11-01,2026-11-30,160,110.0,17600.0
+MRD-NOV-015,Patient Telehealth App,MRD-205,Varun Kapoor,iOS / Android Developer,2026-11-01,2026-11-30,160,110.0,17600.0
+MRD-NOV-016,Patient Telehealth App,MRD-206,Pallavi Joshi,Security QA Engineer,2026-11-01,2026-11-30,160,90.0,14400.0
+MRD-NOV-017,Patient Telehealth App,MRD-207,Kiranmayi Das,Security QA Engineer,2026-11-01,2026-11-30,160,90.0,14400.0
+MRD-NOV-018,Patient Telehealth App,MRD-208,Rohit Saxena,iOS / Android Developer,2026-11-01,2026-11-30,160,110.0,17600.0
+MRD-NOV-019,Patient Telehealth App,MRD-209,Bhavya Nair,Security QA Engineer,2026-11-01,2026-11-30,160,90.0,14400.0
+MRD-NOV-020,Patient Telehealth App,MRD-210,Aditya Kulkarni,Mobile Tech Lead,2026-11-01,2026-11-30,160,140.0,22400.0

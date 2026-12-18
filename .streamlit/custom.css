@@ -624,3 +624,17 @@ section[data-testid="stSidebar"] div[data-testid="stSidebarUserContent"] > div >
     flex-direction: column !important;
     justify-content: space-between !important;
 }
+
+/* Force all bordered containers/cards to render with a crisp white background */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.03) !important;
+}
+
+div[data-testid="stMetric"] {
+    background-color: #FFFFFF !important;
+    border: 1px solid #E5E7EB !important;
+    border-radius: 14px !important;
+}

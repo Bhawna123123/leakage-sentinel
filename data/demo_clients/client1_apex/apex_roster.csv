@@ -1,0 +1,21 @@
+Employee_ID,Name,Project,Role,Status,Offboard_Date,Access_Revoked_Date
+APX-101,Aarav Sharma,Core Banking Modernization,Principal Architect,Active,,
+APX-102,Neha Kulkarni,Core Banking Modernization,Tech Lead,Active,,
+APX-103,Rohan Deshmukh,Core Banking Modernization,Senior Java Developer,Active,,
+APX-104,Priya Nair,Core Banking Modernization,Senior Java Developer,Active,,
+APX-105,Vikram Malhotra,Core Banking Modernization,Senior Java Developer,Active,,
+APX-106,Sneha Iyer,Core Banking Modernization,Senior Java Developer,Offboarded,2026-12-08,2026-12-13
+APX-107,Karthik Subramanian,Core Banking Modernization,QA Automation Engineer,Active,,
+APX-108,Divya Menon,Core Banking Modernization,QA Automation Engineer,Active,,
+APX-109,Siddharth Verma,Core Banking Modernization,Tech Lead,Active,,
+APX-110,Ananya Chatterjee,Core Banking Modernization,QA Automation Engineer,Active,,
+APX-201,Rajeshwari Pillai,Digital Wealth Portal,Cloud Solutions Architect,Active,,
+APX-202,Manish Tiwari,Digital Wealth Portal,Senior React Developer,Active,,
+APX-203,Pooja Hegde,Digital Wealth Portal,Senior React Developer,Active,,
+APX-204,Arjun Reddy,Digital Wealth Portal,Senior React Developer,Active,,
+APX-205,Meera Krishnan,Digital Wealth Portal,Data Engineer,Active,,
+APX-206,Nikhil Joshi,Digital Wealth Portal,Data Engineer,Offboarded,2026-12-15,2026-12-16
+APX-207,Kavita Bansal,Digital Wealth Portal,Business Analyst,Active,,
+APX-208,Suresh Nambiar,Digital Wealth Portal,Business Analyst,Active,,
+APX-209,Tanvi Gokhale,Digital Wealth Portal,Senior React Developer,Active,,
+APX-210,Deepak Choudhary,Digital Wealth Portal,Data Engineer,Active,,

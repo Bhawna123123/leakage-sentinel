@@ -1,0 +1,13 @@
+MASTER SERVICES AGREEMENT & STATEMENT OF WORK #1
+Client Name: Meridian Health Systems
+Project Name: EHR Cloud Migration
+
+1. COMMERCIAL BILLING RATES (EHR CLOUD MIGRATION)
+Vendor shall invoice monthly in arrears based on the following maximum contracted hourly rates:
+- Lead Cloud Architect: $170.00 per hour
+- DevOps Engineer: $130.00 per hour
+- Full Stack Engineer: $115.00 per hour
+- Clinical Data Analyst: $95.00 per hour
+
+2. HIPAA & IAM OFFBOARDING SLA
+Upon resource offboarding from EHR Cloud Migration, Vendor must revoke all HIPAA-scoped system and VPN credentials within 24 hours. Delays beyond 24 hours incur a daily penalty of $1,000.00 USD per day.

@@ -48,13 +48,6 @@ def init_db():
             created_at TEXT
         )
     """)
-
-    # Safe migration if upgrading an existing database file
-    try:
-        conn.execute("ALTER TABLE users ADD COLUMN can_override_policy INTEGER DEFAULT 0")
-    except sqlite3.OperationalError:
-        pass
-
     conn.execute("""
         CREATE TABLE IF NOT EXISTS audit_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,6 +56,7 @@ def init_db():
             provider TEXT,
             client_name TEXT,
             project_name TEXT,
+            billing_period TEXT,
             total_invoice_value REAL,
             total_leakage REAL,
             total_penalty REAL,
@@ -78,6 +72,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id INTEGER NOT NULL,
             invoice_id TEXT,
+            project_name TEXT,
             employee_id TEXT,
             name TEXT,
             role TEXT,
@@ -261,8 +256,7 @@ def set_setting(key: str, value: str):
     )
     conn.commit()
     conn.close()
-
-def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -> int:
+def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict, billing_period: str = "Current Cycle") -> int:
     init_db()
     conn = sqlite3.connect(DB_PATH)
     exceptions = results.get("exceptions", [])
@@ -280,8 +274,8 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
     cur = conn.execute(
         """
         INSERT INTO audit_runs 
-        (timestamp, auditor_email, provider, client_name, project_name, total_invoice_value, total_leakage, total_penalty, total_mitigated, exceptions_count, rules_json, exceptions_json, states_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (timestamp, auditor_email, provider, client_name, project_name, billing_period, total_invoice_value, total_leakage, total_penalty, total_mitigated, exceptions_count, rules_json, exceptions_json, states_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -289,6 +283,7 @@ def log_audit_run(auditor_email: str, provider: str, rules_obj, results: dict) -
             provider,
             rules_obj.client_name,
             rules_obj.project_name,
+            billing_period,
             float(results.get("total_billed", 0.0)),
             float(results.get("total_leakage", 0.0)),
             float(results.get("total_penalty", 0.0)),
@@ -313,7 +308,8 @@ def save_audit_invoice_lines(run_id: int, df_invoice):
     for idx, (_, row) in enumerate(df_invoice.iterrows(), start=1):
         rows.append((
             run_id,
-            str(row.get("Invoice_ID", row.get("Invoice_Number", f"INV-{idx + 1:03d}"))).strip(),
+            str(row.get("Invoice_ID", row.get("Invoice_Number", f"INV-{idx:03d}"))).strip(),
+            str(row.get("Project", "General / MSA")).strip() or "General / MSA",
             str(row.get("Employee_ID", "")).strip(),
             str(row.get("Name", "")).strip(),
             str(row.get("Role", "")).strip(),
@@ -325,8 +321,8 @@ def save_audit_invoice_lines(run_id: int, df_invoice):
     conn.executemany(
         """
         INSERT INTO audit_invoice_lines
-        (run_id, invoice_id, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (run_id, invoice_id, project_name, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         rows
     )
@@ -338,7 +334,7 @@ def fetch_audit_invoice_lines(run_id: int) -> list[dict]:
     conn = sqlite3.connect(DB_PATH)
     cur = conn.execute(
         """
-        SELECT invoice_id, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice
+        SELECT invoice_id, project_name, employee_id, name, role, hours_billed, billed_hourly_rate, total_charged, source_invoice
         FROM audit_invoice_lines
         WHERE run_id = ?
         ORDER BY id ASC
@@ -350,13 +346,14 @@ def fetch_audit_invoice_lines(run_id: int) -> list[dict]:
     return [
         {
             "Invoice_ID": r[0] or f"INV-{idx:03d}",
-            "Employee_ID": r[1],
-            "Name": r[2],
-            "Role": r[3],
-            "Hours_Billed": r[4],
-            "Billed_Hourly_Rate": r[5],
-            "Total_Charged": r[6],
-            "Source_Invoice": r[7],
+            "Project": r[1] or "General / MSA",
+            "Employee_ID": r[2],
+            "Name": r[3],
+            "Role": r[4],
+            "Hours_Billed": r[5],
+            "Billed_Hourly_Rate": r[6],
+            "Total_Charged": r[7],
+            "Source_Invoice": r[8],
         }
         for idx, r in enumerate(rows, start=1)
     ]
@@ -367,7 +364,7 @@ def fetch_audit_history() -> list:
     cur = conn.execute(
         """
         SELECT id, timestamp, auditor_email, provider, client_name, project_name,
-               total_leakage, total_penalty, total_mitigated, exceptions_count
+               billing_period, total_invoice_value, total_leakage, total_penalty, total_mitigated, exceptions_count
         FROM audit_runs
         ORDER BY id DESC
         """
@@ -380,34 +377,39 @@ def load_audit_run_by_id(run_id: int) -> dict | None:
     init_db()
     conn = sqlite3.connect(DB_PATH)
     cur = conn.execute(
-        "SELECT id, timestamp, auditor_email, provider, total_leakage, total_penalty, total_mitigated, rules_json, exceptions_json, states_json FROM audit_runs WHERE id = ?",
+        """
+        SELECT id, timestamp, auditor_email, provider, billing_period, total_invoice_value,
+               total_leakage, total_penalty, total_mitigated, rules_json, exceptions_json, states_json
+        FROM audit_runs WHERE id = ?
+        """,
         (run_id,)
     )
     row = cur.fetchone()
     conn.close()
     if not row:
         return None
-    raw_states = json.loads(row[9] or "{}")
+    raw_states = json.loads(row[11] or "{}")
     restored_states = {int(k): v for k, v in raw_states.items()}
 
     invoice_lines = fetch_audit_invoice_lines(run_id)
-    total_billed = sum(float(item.get("Total_Charged", 0.0)) for item in invoice_lines)
+    total_billed = float(row[5]) if row[5] else sum(float(item.get("Total_Charged", 0.0)) for item in invoice_lines)
 
     return {
         "id": row[0],
         "timestamp": row[1],
         "auditor_email": row[2],
         "provider": row[3],
+        "billing_period": row[4] or "Current Cycle",
         "audit_results": {
-            "total_leakage": row[4],
-            "total_penalty": row[5],
-            "total_risk_mitigated": row[6],
             "total_billed": total_billed,
+            "total_leakage": row[6],
+            "total_penalty": row[7],
+            "total_risk_mitigated": row[8],
             "invoice_line_count": len(invoice_lines),
             "invoice_records": invoice_lines,
-            "exceptions": json.loads(row[8] or "[]")
+            "exceptions": json.loads(row[10] or "[]")
         },
-        "rules_json": row[7],
+        "rules_json": row[9],
         "exception_states": restored_states
     }
 
@@ -442,7 +444,7 @@ def log_exception_decision(run_id: int, reviewer_email: str, client_name: str, p
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             reviewer_email,
             client_name,
-            project_name,
+            exc.get("project") or project_name,
             exc.get("resource", ""),
             exc.get("type", ""),
             float(exc.get("impact", 0.0)),

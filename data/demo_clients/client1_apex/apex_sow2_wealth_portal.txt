@@ -1,0 +1,13 @@
+STATEMENT OF WORK #2 & COMMERCIAL ADDENDUM
+Client Name: Apex Global Banking Corp
+Project Name: Digital Wealth Portal
+
+1. COMMERCIAL BILLING RATES (DIGITAL WEALTH PORTAL)
+For frontend, cloud, and data engineering services under Digital Wealth Portal, the following capped hourly rates apply:
+- Cloud Solutions Architect: $160.00 per hour
+- Senior React Developer: $110.00 per hour
+- Data Engineer: $120.00 per hour
+- Business Analyst: $95.00 per hour
+
+2. OFFBOARDING & IAM ACCESS REVOCATION SLA (DIGITAL WEALTH PORTAL)
+All credentials for offboarded Digital Wealth Portal personnel must be deactivated within 48 hours of offboarding. Non-compliance triggers a contractual service-credit fine of $500.00 USD per day.
