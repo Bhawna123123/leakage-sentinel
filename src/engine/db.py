@@ -141,7 +141,7 @@ def init_db():
     # Seed default settings if absent
     default_settings = {
         "default_provider": "AWS Bedrock",
-        "sso_provider_mode": "Both",
+        "sso_provider_mode": "All",
         "it_helpdesk_email": os.environ.get("IT_HELPDESK_EMAIL", "it-security-desk@company.com"),
         "auto_remediate_sla": "True",
         "auto_remediate_rate_cap": "0.0",

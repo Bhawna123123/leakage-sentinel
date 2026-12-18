@@ -82,7 +82,7 @@ def render_settings_page(user_perms: dict):
 
         if st.button("Save Global Configuration", type="primary"):
             set_setting("default_provider", provider_choice)
-            set_setting("sso_provider_mode", "Both")
+            set_setting("sso_provider_mode", "All")
             set_setting("it_helpdesk_email", it_email_input.strip())
             set_setting("auto_remediate_sla", "True" if new_auto_sla else "False")
             set_setting("auto_remediate_rate_cap", str(float(new_rate_cap)))
